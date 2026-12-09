@@ -1,0 +1,10 @@
+{
+  "name": "Ma'ak GEM — Navigate GEM Like a Local | Team HACK 723",
+  "short_name": "Ma'ak GEM",
+  "description": "Navigate the Grand Egyptian Museum like a Cairo local with zero-AI math and unroll your 1-of-1 BARDY papyrus scroll.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#FAF8F4",
+  "icons": []
+}

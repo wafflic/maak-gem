@@ -1,0 +1,159 @@
+{
+  "meta": {
+    "museum_name_en": "Grand Egyptian Museum (GEM)",
+    "museum_name_ar": "المتحف المصري الكبير",
+    "team": "Team HACK 723 (Zeiad Zeineldin, Abdelrahman Daoud, Rana Shaheen)",
+    "last_updated": "2026-12-05",
+    "source_authority": "AI_CONTEXT v3.0 (gem.eg, tickets.gem.eg, SIS, GEM Layout + Access.pdf) + verified Dec 2026 research"
+  },
+  "location": {
+    "address_en": "El Remayah Square, Cairo-Alexandria Desert Road, Kafr Nassar, Al Haram, Giza Governorate 3513204, Egypt",
+    "address_ar": "ميدان الرماية، طريق القاهرة الإسكندرية الصحراوي، كفر نصار، الهرم، الجيزة، مصر",
+    "plus_code": "X4VF+V38",
+    "gps": { "lat": 29.99445471208138, "lng": 31.11953411534539 },
+    "distance_to_pyramids_km": 2.0,
+    "elevation_difference_m": 50
+  },
+  "contact": {
+    "website": "https://gem.eg/",
+    "tickets_portal": "https://tickets.gem.eg/",
+    "public_schools_portal": "https://rehla.egymonuments.com/",
+    "phone": "+20 2 35317344",
+    "email_booking": "booking@gem.eg",
+    "email_learning": "learning@gem.eg"
+  },
+  "governance": {
+    "authority": "Grand Egyptian Museum Authority (GEMA / Ministry of Tourism & Antiquities)",
+    "operator_partner": "LEGACY Development and Management (Hassan Allam Holding subsidiary)",
+    "dual_mandate": {
+      "gema": "State ownership, artifact security, conservation labs, curatorial oversight, complimentary public school access",
+      "legacy": "Hospitality, retail, visitor services, events, facility operations, data-driven visitor flow, commercial sustainability"
+    }
+  },
+  "scale_and_sustainability": {
+    "site_area_m2": 500000,
+    "main_building_m2": 100000,
+    "permanent_exhibition_m2": 24000,
+    "tutankhamun_gallery_m2": 7500,
+    "main_galleries_approx_m2": 18800,
+    "conservation_centre_m2": 32000,
+    "conservation_labs": 19,
+    "conservation_tunnel_m": 200,
+    "displayed_artifacts": "50,000+",
+    "total_collection": "~100,000",
+    "energy_savings_pct": 62,
+    "lead_architect": "Heneghan Peng Architects",
+    "wayfinding_designer": "Bruce Mau Design",
+    "tutankhamun_scenography": "Atelier Brückner"
+  },
+  "verified_metrics": {
+    "year_1_attendance_verified_lower_bound": 5000000,
+    "year_1_attendance_reported": 5200000,
+    "optimal_daily_capacity": { "min": 15000, "max": 20000 },
+    "opening_peak_daily": 27000,
+    "event_weekend_surge_range": "30,000-35,000+",
+    "summer_2026_daily_range": { "min": 7000, "max": 10000 },
+    "visitor_mix_jun_2026": { "foreign_pct": 60, "egyptian_pct": 40 },
+    "ceo_top_challenges_oct_2026": [
+      "Overcrowding & visitor flow (timed entry controls arrival only, not 3-6h dwell time)",
+      "Fraudulent booking websites (50+ shut down by May 2026)",
+      "Circulating rumors & misinformation"
+    ]
+  },
+  "operating_hours": [
+    {
+      "id": "HRS-REG",
+      "days_en": "Sun, Mon, Tue, Thu, Fri",
+      "days_ar": "الأحد، الإثنين، الثلاثاء، الخميس، الجمعة",
+      "complex": "08:30-19:00",
+      "galleries": "09:00-18:00",
+      "last_ticket": "17:00"
+    },
+    {
+      "id": "HRS-EVE",
+      "days_en": "Wednesday & Saturday (Extended Evening)",
+      "days_ar": "الأربعاء والسبت (ساعات مسائية ممتدة)",
+      "complex": "08:30-22:00",
+      "galleries": "09:00-21:00",
+      "last_ticket": "20:00"
+    },
+    {
+      "id": "HRS-KIDS",
+      "days_en": "Children's Museum (Sun-Thu / Fri-Sat)",
+      "days_ar": "متحف الطفل (الأحد–الخميس / الجمعة–السبت)",
+      "sun_thu": "13:00-17:00",
+      "fri_sat": "10:00-17:00",
+      "last_entry": "16:00"
+    }
+  ],
+  "tickets_egp_nov_2026": [
+    { "id": "TKT-EG-ADULT", "category_en": "Egyptian Adult (>24)", "category_ar": "مصري بالغ", "standard_egp": 220, "guided_egp": null },
+    { "id": "TKT-EG-CONC", "category_en": "Egyptian Student (13-24) / Child (6-12) / Senior (60+)", "category_ar": "طالب / طفل / كبير سن مصري", "standard_egp": 110, "guided_egp": null },
+    { "id": "TKT-FOR-ADULT", "category_en": "Arab / Foreign Adult (>24)", "category_ar": "عربي / أجنبي بالغ", "standard_egp": 1830, "guided_egp": 2330 },
+    { "id": "TKT-FOR-CONC", "category_en": "Arab / Foreign Student (13-24) / Child (6-12)", "category_ar": "طالب / طفل عربي أو أجنبي", "standard_egp": 920, "guided_egp": 1170 },
+    { "id": "TKT-RES-ADULT", "category_en": "Foreign Resident Adult", "category_ar": "أجنبي مقيم بالغ", "standard_egp": 920, "guided_egp": null },
+    { "id": "TKT-RES-CONC", "category_en": "Foreign Resident Student / Child", "category_ar": "طالب / طفل أجنبي مقيم", "standard_egp": 460, "guided_egp": null },
+    { "id": "TKT-EXEMPT", "category_en": "Exempt (Children <6, Visitors with Disabilities, Egyptian Tour Guides w/ Group, ICOM)", "category_ar": "دخول مجاني (أقل من 6 سنوات، ذوو الهمم، المرشدون السياحيون، ICOM)", "standard_egp": 0, "guided_egp": null }
+  ],
+  "rules": {
+    "payment": "Cashless ticket office (card or online via tickets.gem.eg only)",
+    "entry": "Single entry only (no re-entry); timed entry slots (~2 hrs); no time limit once inside",
+    "photography": "Personal photos & mobile video allowed except designated Tutankhamun zones; no flash, tripods, selfie sticks, drones, or live streaming",
+    "food": "No outside food or beverages",
+    "conservation": "No touching open-display objects; organized touch tours & tactile stations available",
+    "audio_guide": "Rented on-site with valid ID deposit; currently 3 languages (Arabic, English, Japanese)"
+  },
+  "access_gates_and_exits": {
+    "source": "GEM Layout + Access.pdf (Pages 5-7)",
+    "gates": [
+      { "gate": "Gate 1", "role_en": "Unassigned (Northeast perimeter)", "role_ar": "بوابة 1 (المحيط الشمالي الشرقي)" },
+      { "gate": "Gate 2", "role_en": "Uber, Visitors Pickup & Drop-Off (Main NE frontage)", "role_ar": "بوابة 2 — أوبر وتنزيل واستقبال الزوار" },
+      { "gate": "Gate 3", "role_en": "EGOTH 1 Parking Access", "role_ar": "بوابة 3 — ساحة انتظار إيجوث 1" },
+      { "gate": "Gate 4", "role_en": "EGOTH 1 Parking Access", "role_ar": "بوابة 4 — ساحة انتظار إيجوث 1" },
+      { "gate": "Gate 5", "role_en": "EGOTH 2 Parking Access", "role_ar": "بوابة 5 — ساحة انتظار إيجوث 2" },
+      { "gate": "Gate 6", "role_en": "EGOTH 2 Parking Access (Southern corner)", "role_ar": "بوابة 6 — ساحة انتظار إيجوث 2 (الركن الجنوبي)" },
+      { "gate": "Gate 7", "role_en": "Fine Dining Access (Southwest)", "role_ar": "بوابة 7 — المطاعم الفاخرة" },
+      { "gate": "Gate 7'", "role_en": "Conservation Centre Access", "role_ar": "بوابة 7' — مركز الترميم" },
+      { "gate": "Gate 8", "role_en": "GEMA Administrative Access (West roundabout)", "role_ar": "بوابة 8 — دخول هيئة المتحف (GEMA)" },
+      { "gate": "Gate 9", "role_en": "Staff, VIPs, Loading, Events Setup (Northwest)", "role_ar": "بوابة 9 — الموظفون وكبار الشخصيات والتجهيزات" },
+      { "gate": "Gate 10", "role_en": "Bus Pickup Zone (Far North, not a gated checkpoint)", "role_ar": "بوابة 10 — منطقة حافلات السياحة (الشمال)" }
+    ],
+    "perimeter_exits_count": 6
+  },
+  "accessibility_and_amenities": {
+    "accessibility": [
+      "Nearly 100% step-free wheelchair accessibility across main galleries",
+      "High-capacity glass elevators with voice/audio guidance parallel to Grand Staircase",
+      "Wide architectural ramps across all main gallery transitions",
+      "Complimentary wheelchairs at main entrance & electric golf carts/buggies on exterior grounds",
+      "Tactile replicas with Braille inscriptions & organized touch tours",
+      "Free admission for visitors with disabilities (People of Determination)"
+    ],
+    "gardens": [
+      { "id": "G01", "name_en": "The Palm Garden", "name_ar": "حديقة النخيل", "features": "Playground, mini souk" },
+      { "id": "G02", "name_en": "The Sculpture Garden", "name_ar": "حديقة التماثيل", "features": "Horticulture trail, Pyramid views" },
+      { "id": "G03", "name_en": "The Temple Garden", "name_ar": "حديقة المعبد", "features": "Quiet retreat" }
+    ],
+    "dining_venues": [
+      "Fine Dining / Pyramids Restaurant",
+      "Zooba",
+      "30 North",
+      "Beano's Café",
+      "Bitter Sweet",
+      "Ladurée",
+      "Dolato",
+      "Mandarine Koueider",
+      "Starbucks",
+      "Premium Mart"
+    ],
+    "retail_stores": [
+      "GEM Shop",
+      "Okhtein",
+      "Kahhal Looms",
+      "Dima Jewellery",
+      "Atef Wassef Silver",
+      "Nefertari",
+      "Nuniz"
+    ]
+  }
+}

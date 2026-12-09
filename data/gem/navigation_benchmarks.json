@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "purpose": "Reference benchmarks & engineering constraints for indoor museum navigation and wayfinding (kept modular as a sidenote in case the Finals prompt focuses on navigation or visitor flow).",
+    "last_updated": "2026-12-05"
+  },
+  "why_pwa_over_native": {
+    "native_app_adoption_pct": "2-5%",
+    "byod_qr_web_adoption_pct": "10-15%",
+    "connectivity_constraint": "Spotty cellular/Wi-Fi near Giza plateau exterior and deep concrete/stone galleries -> Service Worker offline caching required (~15 MB target)."
+  },
+  "hybrid_positioning_stack": [
+    {
+      "tier": 1,
+      "technology": "QR Anchors",
+      "role": "Instant zero-drift hard reset & offline cold-start",
+      "mechanism": "Discreet QR codes on existing orientation maps / every 3rd-4th artifact label scanned via browser camera (BarcodeDetector API / fallback)."
+    },
+    {
+      "tier": 2,
+      "technology": "BLE Beacons (or Anonymized Wi-Fi RSSI)",
+      "role": "Passive room/zone-level proximity & anonymous crowd density",
+      "mechanism": "10-15m spacing or existing Cisco Meraki Wi-Fi pings (Cleveland Museum benchmark: 2:1 visitor-to-device ratio, zero cameras, zero PII)."
+    },
+    {
+      "tier": 3,
+      "technology": "Pedestrian Dead Reckoning (PDR) & Optional VPS",
+      "role": "Smooth step/heading interpolation between anchors",
+      "mechanism": "Browser DeviceMotionEvent / IMU step tracking; optional WebAR corridor arrows."
+    }
+  ],
+  "target_engineering_benchmarks": {
+    "positioning_accuracy_m": "1.5-3.0m (room/exhibit side level)",
+    "time_to_fix_seconds": "< 1.5s",
+    "battery_drain_per_hour_pct": "< 5%",
+    "offline_reliability_pct": 100,
+    "latency_p95_seconds": "<= 5s (R2)",
+    "step_free_inaccessible_edges": "0 (R4)",
+    "privacy_rule": "No facial recognition, no raw audio retention by default (R5)"
+  },
+  "dynamic_routing_cost_formula": {
+    "expression": "edge_cost = walk_minutes + crowd_penalty + fatigue_penalty",
+    "modes": {
+      "fastest": "Minimizes est_walk_minutes across all edges",
+      "step_free": "Filters strictly to edges with step_free === true (zero stairs)",
+      "low_crowd": "Adds +4 min penalty to edges entering high crowd_sensitivity zones (e.g., Z08, Z02, Z03, COMM)",
+      "low_fatigue": "Filters step_free === true and adds +3 min penalty to outdoor/non-seating nodes"
+    }
+  },
+  "museum_precedents": [
+    { "institution": "Louvre", "lesson": "80% Mona Lisa bottleneck -> 30K daily cap; entry time predicts stay length (Yoshimura et al., 81,498 devices); priority accessible trails." },
+    { "institution": "Cleveland Museum of Art", "lesson": "Anonymized Wi-Fi pings (no cameras) + ArtLens drove 4x more spaces visited." },
+    { "institution": "Cooper Hewitt", "lesson": "Bespoke loaned hardware ('The Pen') retired in 2020 due to maintenance/hygiene costs -> proves BYOD QR PWA is superior." },
+    { "institution": "British Museum & Science Museum", "lesson": "Automated school subgroup splitting + strict adult ratios + dedicated staging zones prevent acoustic/spatial spillover." }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "faqs": [
+    {
+      "id": "FAQ-001",
+      "category": "Collections",
+      "q_en": "Are the Royal Mummies at the Grand Egyptian Museum?",
+      "a_en": "No. The Royal Mummies are housed at the National Museum of Egyptian Civilization (NMEC) in Old Cairo, which requires a separate ticket.",
+      "q_ar": "هل توجد المومياوات الملكية في المتحف المصري الكبير؟",
+      "a_ar": "لا، تُعرض المومياوات الملكية في المتحف القومي للحضارة المصرية (NMEC) بالفسطاط في القاهرة القديمة، ويتطلب زيارتها تذكرة منفصلة."
+    },
+    {
+      "id": "FAQ-002",
+      "category": "Ticketing",
+      "q_en": "Is there a combined ticket for the GEM and the Giza Pyramids?",
+      "a_en": "No. Tickets for GEM (tickets.gem.eg) and the Giza Pyramids plateau must be purchased separately.",
+      "q_ar": "هل توجد تذكرة مجمعة للمتحف المصري الكبير وأهرامات الجيزة؟",
+      "a_ar": "لا، يجب شراء تذاكر المتحف المصري الكبير (عبر tickets.gem.eg) وتذاكر منطقة أهرامات الجيزة بشكل منفصل."
+    },
+    {
+      "id": "FAQ-003",
+      "category": "Ticketing",
+      "q_en": "Are the Tutankhamun Galleries included in a standard admission ticket?",
+      "a_en": "Yes. Standard GEM admission covers the Tutankhamun Galleries, 12 Main Galleries, Grand Hall, Grand Staircase, Khufu's Boats Museum, commercial area, and exterior gardens.",
+      "q_ar": "هل تشمل التذكرة العادية دخول قاعات توت عنخ آمون؟",
+      "a_ar": "نعم، تشمل تذكرة الدخول العادية قاعات توت عنخ آمون، والقاعات الرئيسية الـ 12، والبهو العظيم، والدرج العظيم، ومتحف مراكب خوفو، والمنطقة التجارية، والحدائق."
+    },
+    {
+      "id": "FAQ-004",
+      "category": "Hours",
+      "q_en": "Which days have evening hours at GEM?",
+      "a_en": "Wednesdays and Saturdays, when the complex stays open until 10:00 PM and galleries stay open until 9:00 PM (last ticket at 8:00 PM).",
+      "q_ar": "ما الأيام التي يفتح فيها المتحف لساعات مسائية ممتدة؟",
+      "a_ar": "يوما الأربعاء والسبت، حيث يظل المجمع مفتوحاً حتى 10:00 مساءً وقاعات العرض حتى 9:00 مساءً (آخر تذكرة 8:00 مساءً)."
+    },
+    {
+      "id": "FAQ-005",
+      "category": "Payment",
+      "q_en": "Can I pay with cash at the GEM ticket office?",
+      "a_en": "No. Cash is not accepted at the ticket office; card or online payment via tickets.gem.eg is required.",
+      "q_ar": "هل يمكن الدفع نقداً (كاش) في شباك تذاكر المتحف؟",
+      "a_ar": "لا، الدفع النقدي غير مقبول في شباك التذاكر، ويجب الدفع بالبطاقة البنكية أو حجز التذكرة عبر الإنترنت من خلال tickets.gem.eg."
+    },
+    {
+      "id": "FAQ-006",
+      "category": "Photography",
+      "q_en": "Is photography allowed inside the Grand Egyptian Museum?",
+      "a_en": "Personal photography and mobile videos are allowed, except in designated areas within the Tutankhamun Galleries. Flash, tripods, selfie sticks, drones, and live streaming are prohibited.",
+      "q_ar": "هل التصوير مسموح داخل المتحف المصري الكبير؟",
+      "a_ar": "التصوير الشخصي وفيديو الهاتف مسموح به، باستثناء مناطق محددة داخل قاعات توت عنخ آمون. ويُمنع استخدام الفلاش والحوامل الثلاثية وعصا السيلفي والدرون والبث المباشر."
+    },
+    {
+      "id": "FAQ-007",
+      "category": "Accessibility",
+      "q_en": "Is the Grand Egyptian Museum wheelchair accessible?",
+      "a_en": "Yes. GEM is nearly 100% wheelchair accessible, with elevators/lifts along the Grand Staircase and galleries, ramps across all main galleries, and accessible restrooms.",
+      "q_ar": "هل المتحف المصري الكبير مجهز لمستخدمي الكراسي المتحركة؟",
+      "a_ar": "نعم، المتحف ميسّر بنسبة تقارب 100% للكراسي المتحركة عبر المصاعد الموازية للدرج العظيم والمنحدرات في جميع القاعات الرئيسية ودورات المياه المجهزة."
+    },
+    {
+      "id": "FAQ-008",
+      "category": "Ticketing",
+      "q_en": "Who is eligible for free admission at GEM?",
+      "a_en": "Children under 6, visitors with disabilities, Egyptian tour guides accompanying a group, and ICOM members receive free standard admission.",
+      "q_ar": "من الفئات المؤهلة للدخول المجاني في المتحف المصري الكبير؟",
+      "a_ar": "الأطفال دون سن 6 سنوات، وذوو الهمم، والمرشدون السياحيون المصريون برفقة مجموعة، وأعضاء المجلس الدولي للمتاحف (ICOM)."
+    },
+    {
+      "id": "FAQ-009",
+      "category": "Ticketing",
+      "q_en": "What are the standard ticket prices effective November 2026?",
+      "a_en": "Egyptian Adult: 220 EGP; Egyptian Student/Child/Senior: 110 EGP; Arab/Foreign Adult: 1,830 EGP; Arab/Foreign Student/Child: 920 EGP; Foreign Resident Adult: 920 EGP; Foreign Resident Student/Child: 460 EGP. Foreign spouses of Egyptians and their children pay Egyptian rates.",
+      "q_ar": "ما أسعار تذاكر الدخول العادية اعتباراً من نوفمبر 2026؟",
+      "a_ar": "المصري البالغ 220 جنيهاً، الطالب/الطفل/كبير السن المصري 110 جنيهات، العربي/الأجنبي البالغ 1,830 جنيهاً، الطالب/الطفل العربي/الأجنبي 920 جنيهاً، الأجنبي المقيم البالغ 920 جنيهاً (والطالب/الطفل المقيم 460 جنيهاً)."
+    },
+    {
+      "id": "FAQ-010",
+      "category": "Visitor Rules",
+      "q_en": "Can I leave the museum and re-enter with the same ticket?",
+      "a_en": "No. Tickets are valid for a single entry only and are non-refundable and non-transferable.",
+      "q_ar": "هل يمكنني الخروج من المتحف وإعادة الدخول بنفس التذكرة؟",
+      "a_ar": "لا، التذكرة صالحة للدخول لمرة واحدة فقط وغير قابلة للاسترداد أو التحويل."
+    },
+    {
+      "id": "FAQ-011",
+      "category": "Visitor Rules",
+      "q_en": "Is there a time limit once I enter the galleries?",
+      "a_en": "Entry uses timed slots (arrive 15–20 minutes early), but once inside, there is no time limit until the galleries close.",
+      "q_ar": "هل يوجد حد زمني للبقاء داخل قاعات العرض بعد الدخول؟",
+      "a_ar": "يتم الدخول وفق مواعيد محددة (يُنصح بالوصول قبلها بـ 15-20 دقيقة)، ولكن بمجرد دخولك لا يوجد حد زمني للبقاء حتى موعد إغلاق القاعات."
+    },
+    {
+      "id": "FAQ-012",
+      "category": "Visitor Rules",
+      "q_en": "Can I bring outside food or drinks into GEM?",
+      "a_en": "No. Outside food and beverages are prohibited, but multiple restaurants, cafes, and a convenience store operate inside the GEM complex.",
+      "q_ar": "هل يُسمح بإدخال الأطعمة والمشروبات من الخارج؟",
+      "a_ar": "لا، يُمنع إدخال الأطعمة والمشروبات من الخارج، وتتوفر مطاعم ومقاهٍ ومتجر داخل مجمع المتحف."
+    },
+    {
+      "id": "FAQ-013",
+      "category": "Family & Kids",
+      "q_en": "What are the Children's Museum hours and age groups?",
+      "a_en": "The Children's Museum is open 1:00 PM–5:00 PM (Sun–Thu) and 10:00 AM–5:00 PM (Fri–Sat), with last entry at 4:00 PM. Programmes cater to ages 6–9 and 10–12.",
+      "q_ar": "ما مواعيد متحف الطفل والفئات العمرية المستهدفة؟",
+      "a_ar": "يعمل متحف الطفل من 1:00 ظهراً حتى 5:00 مساءً (الأحد–الخميس) ومن 10:00 صباحاً حتى 5:00 مساءً (الجمعة–السبت) وآخر دخول 4:00 مساءً، ببرامج للفئات 6-9 و10-12 سنة."
+    },
+    {
+      "id": "FAQ-014",
+      "category": "Services",
+      "q_en": "How do I rent or collect an audio guide at GEM?",
+      "a_en": "Audio guides are available on-site and require leaving a valid ID as a deposit when collecting the device.",
+      "q_ar": "كيف يمكنني الحصول على الدليل الصوتي داخل المتحف؟",
+      "a_ar": "تتوفر أجهزة الدليل الصوتي داخل المتحف، ويشترط ترك بطاقة هوية سارية كتأمين عند استلام الجهاز."
+    },
+    {
+      "id": "FAQ-015",
+      "category": "Planning",
+      "q_en": "How much time should I budget for a GEM visit?",
+      "a_en": "Plan 3–4 hours for a standard visit, or 4–5+ hours if you want an in-depth tour of both the 12 Main Galleries and the Tutankhamun Galleries.",
+      "q_ar": "كم من الوقت أحتاج لزيارة المتحف المصري الكبير؟",
+      "a_ar": "يُنصح بتخصيص 3 إلى 4 ساعات للزيارة العادية، أو 4 إلى 5 ساعات وأكثر لجولة متعمقة تشمل القاعات الرئيسية وقاعات توت عنخ آمون."
+    },
+    {
+      "id": "FAQ-016",
+      "category": "Architecture",
+      "q_en": "Who designed the Grand Egyptian Museum?",
+      "a_en": "Irish firm Heneghan Peng Architects won the 2002–2003 international competition (1,557 entries), partnering with Buro Happold, Arup, West 8, Atelier Brückner, and others.",
+      "q_ar": "من صمم المتحف المصري الكبير؟",
+      "a_ar": "فاز المكتب الأيرلندي هينيجان بينج (Heneghan Peng Architects) بالمسابقة العالمية (2002–2003) من بين 1,557 تصميماً، بمشاركة شركاء دوليين مثل بورو هابولد وأروب وأتيليه بروكنر."
+    },
+    {
+      "id": "FAQ-017",
+      "category": "Sustainability",
+      "q_en": "What makes GEM a sustainable green museum?",
+      "a_en": "GEM achieves 62% energy savings using solar panels, LED lighting, smart energy management, ancient-inspired natural ventilation, rainwater harvesting, smart irrigation, BIM monitoring, and local Egyptian stone.",
+      "q_ar": "ما أبرز ميزات الاستدامة البيئية في المتحف المصري الكبير؟",
+      "a_ar": "يحقق المتحف وفراً في الطاقة بنسبة 62% عبر الألواح الشمسية وإضاءة LED والإدارة الذكية والتهوية الطبيعية وتجميع مياه الأمطار والري الذكي ومراقبة BIM واستخدام الحجر المصري المحلي."
+    },
+    {
+      "id": "FAQ-018",
+      "category": "Directions",
+      "q_en": "How do I reach GEM by car or metro?",
+      "a_en": "By car: Cairo–Alexandria Desert Road toward El Remayah Square (enter Gate 2). By metro: take Line 2 to Giza Station, then take a taxi or ride-share to GEM.",
+      "q_ar": "كيف أصل إلى المتحف المصري الكبير بالسيارة أو المترو؟",
+      "a_ar": "بالسيارة عبر طريق القاهرة الإسكندرية الصحراوي باتجاه ميدان الرماية (بوابة 2)؛ وبالمترو عبر الخط الثاني حتى محطة الجيزة ثم استقلال تاكسي أو سيارة أجرة."
+    },
+    {
+      "id": "FAQ-019",
+      "category": "Conservation",
+      "q_en": "What is inside the GEM Conservation Centre (GEM-CC)?",
+      "a_en": "The 32,000 m² Conservation Centre houses 19 specialized labs (including 6 remedial labs and 4 preventive labs), 6 climate-controlled storerooms, and a Scientific & Digital Documentation Lab connected via a 200-meter underground tunnel.",
+      "q_ar": "ماذا يضم مركز ترميم الآثار بالمتحف المصري الكبير؟",
+      "a_ar": "يمتد على مساحة 32,000 متر مربع ويضم 19 معملاً متخصصاً و6 مخازن مكيفة ومعمل توثيق علمي ورقمي، ويرتبط بالمبنى الرئيسي عبر نفق تحت الأرض بطول 200 متر."
+    },
+    {
+      "id": "FAQ-020",
+      "category": "Contact",
+      "q_en": "How can schools or travel agencies contact GEM for group bookings?",
+      "a_en": "Schools can email learning@gem.eg, corporate/travel bookings go to booking@gem.eg, and the general phone line is +20 2 35317344.",
+      "q_ar": "كيف تتواصل المدارس وشركات السياحة مع المتحف للحجوزات الجماعية؟",
+      "a_ar": "تتواصل المدارس عبر learning@gem.eg، وحجوزات الشركات والسياحة عبر booking@gem.eg، والهاتف العام +20 2 35317344."
+    }
+  ],
+  "quizzes": [
+    {
+      "id": "QZ-01",
+      "zone_id": "Z01",
+      "artifact_id": "ART-001",
+      "difficulty": "easy",
+      "points": 100,
+      "q_en": "What hidden feature can visitors see beneath the Hanging Obelisk of Ramesses II?",
+      "q_ar": "ما العنصر المخفي الذي يستطيع الزوار رؤيته أسفل المسلة المعلقة للملك رمسيس الثاني؟",
+      "options": ["A secret burial chamber", "Ramesses II's royal cartouche on its base", "A golden solar boat", "A Greek inscription"],
+      "answer": "Ramesses II's royal cartouche on its base",
+      "hint_en": "Look straight up beneath the suspended stone!"
+    },
+    {
+      "id": "QZ-02",
+      "zone_id": "Z02",
+      "artifact_id": "ART-002",
+      "difficulty": "easy",
+      "points": 100,
+      "q_en": "How tall and heavy is the colossal statue of Ramesses II in GEM's Grand Hall?",
+      "q_ar": "ما ارتفاع ووزن التمثال الضخم للملك رمسيس الثاني في البهو العظيم؟",
+      "options": ["5 meters, 12 tons", "12 meters, 83 tons", "25 meters, 200 tons", "8 meters, 40 tons"],
+      "answer": "12 meters, 83 tons",
+      "hint_en": "It weighs over eighty tons of solid red granite."
+    },
+    {
+      "id": "QZ-03",
+      "zone_id": "Z03",
+      "artifact_id": "ART-003",
+      "difficulty": "medium",
+      "points": 150,
+      "q_en": "How many thematic sections organize the monumental displays along the Grand Staircase?",
+      "q_ar": "كم عدد المحاور الموضوعية التي تنظم المعروضات الأثرية على الدرج العظيم؟",
+      "options": ["2 themes", "4 themes", "7 themes", "12 themes"],
+      "answer": "4 themes",
+      "hint_en": "Royal Image, Divine Houses, Gods and Kings, and Journey to Eternity."
+    },
+    {
+      "id": "QZ-04",
+      "zone_id": "Z08",
+      "artifact_id": "ART-013",
+      "difficulty": "easy",
+      "points": 100,
+      "q_en": "In what year did Howard Carter and Lord Carnarvon discover King Tutankhamun's tomb?",
+      "q_ar": "في أي عام اكتشف هوارد كارتر واللورد كارنارفون مقبرة الملك توت عنخ آمون؟",
+      "options": ["1899", "1922", "1954", "2002"],
+      "answer": "1922",
+      "hint_en": "Just over a century before GEM's inauguration."
+    },
+    {
+      "id": "QZ-05",
+      "zone_id": "Z09",
+      "artifact_id": "ART-017",
+      "difficulty": "medium",
+      "points": 150,
+      "q_en": "Which sun god is associated with King Khufu's solar boats for his afterlife voyage?",
+      "q_ar": "بأي إله شمس ترتبط مراكب الملك خوفو في رحلته الأبدية؟",
+      "options": ["Anubis", "Re", "Ptah", "Thoth"],
+      "answer": "Re",
+      "hint_en": "He is the ancient Egyptian sun deity."
+    },
+    {
+      "id": "QZ-06",
+      "zone_id": "Z04",
+      "artifact_id": null,
+      "difficulty": "medium",
+      "points": 150,
+      "q_en": "What three recurring themes structure all 12 Main Galleries across every historical period?",
+      "q_ar": "ما المحاور الثلاثة المتكررة التي تنظم القاعات الرئيسية الـ 12 عبر جميع العصور؟",
+      "options": ["War, Trade, Astronomy", "Society, Kingship, Beliefs", "Pyramids, Temples, Tombs", "Art, Music, Medicine"],
+      "answer": "Society, Kingship, Beliefs",
+      "hint_en": "Think about daily people, rulers, and religion."
+    },
+    {
+      "id": "QZ-07",
+      "zone_id": "Z03",
+      "artifact_id": "ART-006",
+      "difficulty": "hard",
+      "points": 200,
+      "q_en": "The architectural axes of GEM's main building align visually with which two Giza Pyramids?",
+      "q_ar": "مع أي هرمين من أهرامات الجيزة تتماشى المحاور البصرية لمبنى المتحف المصري الكبير؟",
+      "options": ["Khufu and Khafre", "Khufu and Menkaure", "Khafre and Menkaure", "Sneferu and Djoser"],
+      "answer": "Khufu and Menkaure",
+      "hint_en": "The largest pyramid and the southernmost of the three main Giza pyramids."
+    },
+    {
+      "id": "QZ-08",
+      "zone_id": "Z08",
+      "artifact_id": "ART-015",
+      "difficulty": "medium",
+      "points": 150,
+      "q_en": "Which two protective royal creatures appear on the Royal Diadem of Tutankhamun?",
+      "q_ar": "ما المخلوقان الملكيان الحاميان اللذان يظهران على الإكليل الملكي لتوت عنخ آمون؟",
+      "options": ["Lion and Falcon", "Vulture and Cobra", "Jackal and Ibis", "Scarab and Hippo"],
+      "answer": "Vulture and Cobra",
+      "hint_en": "Guardians of Upper and Lower Egypt."
+    },
+    {
+      "id": "QZ-09",
+      "zone_id": "Z02",
+      "artifact_id": null,
+      "difficulty": "hard",
+      "points": 200,
+      "q_en": "How long is the secure underground tunnel connecting GEM's Conservation Centre (GEM-CC) to the main museum?",
+      "q_ar": "ما طول النفق الآمن تحت الأرض الذي يربط مركز ترميم الآثار بالمبنى الرئيسي للمتحف؟",
+      "options": ["50 meters", "200 meters", "1,000 meters", "2,000 meters"],
+      "answer": "200 meters",
+      "hint_en": "Connects directly to the 19-lab Conservation Centre."
+    },
+    {
+      "id": "QZ-10",
+      "zone_id": "Z05",
+      "artifact_id": "ART-011",
+      "difficulty": "medium",
+      "points": 150,
+      "q_en": "The Mirror of Mesehti illustrates elite daily life during which historical period?",
+      "q_ar": "في أي فترة تاريخية تعكس مرآة مسحتي تفاصيل الحياة اليومية للنخبة؟",
+      "options": ["Old Kingdom", "Middle Kingdom", "Ptolemaic Period", "Predynastic Period"],
+      "answer": "Middle Kingdom",
+      "hint_en": "Displayed in Main Galleries 4–6."
+    }
+  ]
+}

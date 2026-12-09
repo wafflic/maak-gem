@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "disclaimer": "Walking minutes and 2D schematic coordinates are prototyping heuristics for hackathon routing and SVG visualization, NOT surveyed on-site floor measurements.",
+    "heuristic": true,
+    "bidirectional": true
+  },
+  "nodes": [
+    { "id": "GATE2", "label_en": "Gate 2 (Drop-Off)", "label_ar": "بوابة 2", "x": 110, "y": 420, "level": 0, "indoor": false, "seating": false, "crowd_sensitivity": "high" },
+    { "id": "GARDENS", "label_en": "Exterior Gardens", "label_ar": "الحدائق الخارجية", "x": 270, "y": 470, "level": 0, "indoor": false, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "Z01", "label_en": "Hanging Obelisk Plaza", "label_ar": "الساحة والمسلة المعلقة", "x": 250, "y": 370, "level": 0, "indoor": false, "seating": false, "crowd_sensitivity": "medium" },
+    { "id": "Z02", "label_en": "Grand Hall (Ramesses II)", "label_ar": "البهو العظيم", "x": 400, "y": 340, "level": 0, "indoor": true, "seating": true, "crowd_sensitivity": "high" },
+    { "id": "COMM", "label_en": "Commercial & Dining", "label_ar": "المنطقة التجارية", "x": 560, "y": 410, "level": 0, "indoor": true, "seating": true, "crowd_sensitivity": "high" },
+    { "id": "Z10", "label_en": "Children's Museum", "label_ar": "متحف الطفل", "x": 540, "y": 300, "level": 0, "indoor": true, "seating": true, "crowd_sensitivity": "medium" },
+    { "id": "Z11", "label_en": "Special & Immersive", "label_ar": "العروض التفاعلية", "x": 420, "y": 440, "level": 0, "indoor": true, "seating": true, "crowd_sensitivity": "medium" },
+    { "id": "Z09", "label_en": "Khufu's Boats Museum", "label_ar": "متحف مراكب خوفو", "x": 170, "y": 240, "level": 0, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "Z03", "label_en": "Grand Staircase", "label_ar": "الدرج العظيم", "x": 400, "y": 220, "level": 1, "indoor": true, "seating": false, "crowd_sensitivity": "high" },
+    { "id": "Z04", "label_en": "Main Galleries 1–3", "label_ar": "القاعات 1–3", "x": 260, "y": 140, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "Z05", "label_en": "Main Galleries 4–6", "label_ar": "القاعات 4–6", "x": 380, "y": 110, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "Z06", "label_en": "Main Galleries 7–9", "label_ar": "القاعات 7–9", "x": 510, "y": 110, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "medium" },
+    { "id": "Z07", "label_en": "Main Galleries 10–12", "label_ar": "القاعات 10–12", "x": 640, "y": 140, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "Z08", "label_en": "Tutankhamun Galleries", "label_ar": "قاعات توت عنخ آمون", "x": 590, "y": 230, "level": 2, "indoor": true, "seating": false, "crowd_sensitivity": "high" },
+    { "id": "CAVE_01", "label_en": "Cave: Deir el-Medina", "label_ar": "كهف دير المدينة", "x": 490, "y": 50, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "CAVE_02", "label_en": "Cave: Valley of the Kings", "label_ar": "كهف وادي الملوك", "x": 560, "y": 50, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "CAVE_03", "label_en": "Cave: Priestesses of Hathor", "label_ar": "كهف كاهنات حتحور", "x": 380, "y": 50, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" },
+    { "id": "CAVE_04", "label_en": "Cave: Underwater Alexandria", "label_ar": "كهف الإسكندرية الغارقة", "x": 680, "y": 70, "level": 2, "indoor": true, "seating": true, "crowd_sensitivity": "low" }
+  ],
+  "edges": [
+    { "from": "GATE2", "to": "Z01", "est_walk_minutes": 4, "step_free": true, "transition": "walk_or_buggy", "heuristic": true },
+    { "from": "Z01", "to": "Z02", "est_walk_minutes": 2, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z01", "to": "GARDENS", "est_walk_minutes": 3, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z02", "to": "COMM", "est_walk_minutes": 2, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z02", "to": "Z10", "est_walk_minutes": 3, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z02", "to": "Z11", "est_walk_minutes": 3, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z02", "to": "Z03", "est_walk_minutes": 2, "step_free": true, "transition": "elevator_or_escalator", "heuristic": true },
+    { "from": "Z02", "to": "Z03", "est_walk_minutes": 2, "step_free": false, "transition": "stairs", "heuristic": true },
+    { "from": "Z02", "to": "Z09", "est_walk_minutes": 5, "step_free": true, "transition": "walk_or_buggy", "heuristic": true },
+    { "from": "Z03", "to": "Z08", "est_walk_minutes": 2, "step_free": true, "transition": "elevator", "heuristic": true },
+    { "from": "Z03", "to": "Z08", "est_walk_minutes": 2, "step_free": false, "transition": "stairs", "heuristic": true },
+    { "from": "Z03", "to": "Z04", "est_walk_minutes": 2, "step_free": true, "transition": "ramp", "heuristic": true },
+    { "from": "Z04", "to": "Z05", "est_walk_minutes": 2, "step_free": true, "transition": "ramp", "heuristic": true },
+    { "from": "Z05", "to": "Z06", "est_walk_minutes": 2, "step_free": true, "transition": "ramp", "heuristic": true },
+    { "from": "Z06", "to": "Z07", "est_walk_minutes": 2, "step_free": true, "transition": "ramp", "heuristic": true },
+    { "from": "Z07", "to": "Z08", "est_walk_minutes": 3, "step_free": true, "transition": "upper_concourse", "heuristic": true },
+    { "from": "Z08", "to": "COMM", "est_walk_minutes": 4, "step_free": true, "transition": "elevator", "heuristic": true },
+    { "from": "Z06", "to": "CAVE_01", "est_walk_minutes": 1, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z06", "to": "CAVE_02", "est_walk_minutes": 1, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z05", "to": "CAVE_03", "est_walk_minutes": 1, "step_free": true, "transition": "walk", "heuristic": true },
+    { "from": "Z07", "to": "CAVE_04", "est_walk_minutes": 1, "step_free": true, "transition": "walk", "heuristic": true }
+  ]
+}

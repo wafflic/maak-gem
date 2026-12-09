@@ -1,0 +1,91 @@
+{
+  "itineraries": [
+    {
+      "id": "ITIN-01",
+      "name_en": "Express Must-Sees",
+      "name_ar": "جولة أبرز المعالم السريعة",
+      "duration_minutes": 125,
+      "wheelchair_friendly": true,
+      "falk_fit": ["experience_seeker"],
+      "stops": ["Z01", "Z02", "Z03", "Z08", "Z09"]
+    },
+    {
+      "id": "ITIN-02",
+      "name_en": "Classic Full Civilization Journey",
+      "name_ar": "رحلة الحضارة الكاملة الكلاسيكية",
+      "duration_minutes": 275,
+      "wheelchair_friendly": true,
+      "falk_fit": ["explorer", "professional_hobbyist"],
+      "stops": ["Z01", "Z02", "Z03", "Z04", "Z05", "Z06", "Z07", "COMM", "Z08", "Z09"]
+    },
+    {
+      "id": "ITIN-03",
+      "name_en": "Family & Kids Explorer",
+      "name_ar": "مستكشف العائلة والأطفال",
+      "duration_minutes": 180,
+      "wheelchair_friendly": true,
+      "falk_fit": ["facilitator"],
+      "stops": ["Z01", "Z02", "Z10", "COMM", "Z08", "Z09", "GARDENS"]
+    },
+    {
+      "id": "ITIN-04",
+      "name_en": "Step-Free Accessible Comfort Tour",
+      "name_ar": "جولة الراحة الميسّرة بدون درجات",
+      "duration_minutes": 210,
+      "wheelchair_friendly": true,
+      "falk_fit": ["recharger", "facilitator"],
+      "stops": ["Z01", "Z02", "Z03", "Z08", "COMM", "Z04", "Z09"]
+    },
+    {
+      "id": "ITIN-05",
+      "name_en": "Evening Twilight Experience (Wed/Sat)",
+      "name_ar": "تجربة المساء (الأربعاء والسبت)",
+      "duration_minutes": 180,
+      "wheelchair_friendly": true,
+      "falk_fit": ["recharger", "experience_seeker"],
+      "stops": ["Z01", "Z03", "Z08", "Z06", "COMM"]
+    }
+  ],
+  "falk_personas": [
+    {
+      "id": "explorer",
+      "name_en": "Explorer",
+      "name_ar": "المستكشف",
+      "motivation": "Curiosity-driven, non-linear browsing, intellectual challenge.",
+      "routing_mode": "low_crowd",
+      "ux_rules": ["Offer layered depth & hidden gems (4 Cave Galleries)", "Never force a rigid linear route"]
+    },
+    {
+      "id": "facilitator",
+      "name_en": "Facilitator (Parent / Teacher / Host)",
+      "name_ar": "المُيسِّر (الوالد / المعلم)",
+      "motivation": "Enabling others' learning and enjoyment (kids, students, guests).",
+      "routing_mode": "step_free",
+      "ux_rules": ["Provide conceptual advance organizers & conversation prompts", "Avoid screen-heavy decoupling (Lanir et al.)"]
+    },
+    {
+      "id": "experience_seeker",
+      "name_en": "Experience Seeker",
+      "name_ar": "باحث التجارب الأيقونية",
+      "motivation": "Bucket-list highlights ('been there, done that') & smooth logistics.",
+      "routing_mode": "fastest",
+      "ux_rules": ["Fast orientation to iconic highlights (Ramesses II, Grand Staircase, Tutankhamun, Khufu Boats)"]
+    },
+    {
+      "id": "professional_hobbyist",
+      "name_en": "Professional / Hobbyist",
+      "name_ar": "المتخصص / الهاوي",
+      "motivation": "Deep domain expertise in Egyptology, conservation, or architecture.",
+      "routing_mode": "low_crowd",
+      "ux_rules": ["Surface provenance, dynasty, conservation & Atelier Brückner / Heneghan Peng details", "Avoid crowded peak windows"]
+    },
+    {
+      "id": "recharger",
+      "name_en": "Recharger",
+      "name_ar": "الباحث عن الهدوء",
+      "motivation": "Mental, emotional, and aesthetic restoration.",
+      "routing_mode": "low_fatigue",
+      "ux_rules": ["Route through serene low-crowd galleries, Temple Garden & seating", "Minimize notifications and noise"]
+    }
+  ]
+}

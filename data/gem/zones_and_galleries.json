@@ -1,0 +1,232 @@
+{
+  "zones": [
+    {
+      "id": "GATE2",
+      "name_en": "Gate 2 — Main Drop-Off & Ticketing",
+      "name_ar": "بوابة 2 — الدخول الرئيسي والتذاكر",
+      "level": "Nile Valley (Ground)",
+      "indoor": false,
+      "recommended_minutes": 10,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "high",
+      "summary_en": "Primary visitor arrival, Uber/taxi drop-off, security check, and ticket validation.",
+      "summary_ar": "نقطة الوصول الرئيسية للزوار وتنزيل أوبر وفحص التذاكر."
+    },
+    {
+      "id": "Z01",
+      "name_en": "Exterior Plaza & Hanging Obelisk",
+      "name_ar": "الساحة الخارجية والمسلة المعلقة",
+      "level": "Nile Valley (Ground)",
+      "indoor": false,
+      "recommended_minutes": 15,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "medium",
+      "summary_en": "Sun-exposed entrance courtyard featuring the world's first Hanging Obelisk of Ramesses II.",
+      "summary_ar": "الساحة الخارجية وتضم أول مسلة معلقة في العالم للملك رمسيس الثاني."
+    },
+    {
+      "id": "Z02",
+      "name_en": "Grand Hall (Atrium)",
+      "name_ar": "البهو العظيم",
+      "level": "Nile Valley (Ground)",
+      "indoor": true,
+      "recommended_minutes": 20,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "high",
+      "summary_en": "Shaded monumental threshold anchored by the 12m, 83-ton Colossal Statue of Ramesses II.",
+      "summary_ar": "العتبة المهيبة للمتحف ويتوسطها التمثال الضخم للملك رمسيس الثاني (12 متراً و83 طناً)."
+    },
+    {
+      "id": "Z03",
+      "name_en": "Grand Staircase",
+      "name_ar": "الدرج العظيم",
+      "level": "Spine (6 Storeys, Nile Valley to Plateau)",
+      "indoor": true,
+      "recommended_minutes": 30,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "high",
+      "themes": ["Royal Image", "Divine Houses", "Gods and Kings", "Journey to Eternity"],
+      "summary_en": "Six-storey chronological ascent flanked by royal statues, ending in a panoramic Giza Pyramids window; parallel glass elevators with voice guidance.",
+      "summary_ar": "صعود تاريخي من 6 طوابق محاط بالتماثيل الملكية وينتهي بإطلالة بانورامية على الأهرامات مع مصاعد زجاجية موازية."
+    },
+    {
+      "id": "Z04",
+      "name_en": "Main Galleries 1–3 (Origins & Old Kingdom)",
+      "name_ar": "القاعات الرئيسية 1–3 (النشأة والدولة القديمة)",
+      "level": "Plateau (Upper)",
+      "indoor": true,
+      "recommended_minutes": 35,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "low",
+      "eras": ["ERA-01", "ERA-02", "ERA-03"],
+      "themes": ["Society", "Kingship", "Beliefs"],
+      "summary_en": "Prehistoric, Early Dynastic, Old Kingdom (Age of the Pyramids), and First Intermediate Period.",
+      "summary_ar": "عصور ما قبل التاريخ وبداية الأسرات والدولة القديمة وعصر الانتقال الأول."
+    },
+    {
+      "id": "Z05",
+      "name_en": "Main Galleries 4–6 (Middle Kingdom)",
+      "name_ar": "القاعات الرئيسية 4–6 (الدولة الوسطى)",
+      "level": "Plateau (Upper)",
+      "indoor": true,
+      "recommended_minutes": 30,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "low",
+      "eras": ["ERA-04"],
+      "themes": ["Society", "Kingship", "Beliefs"],
+      "summary_en": "Middle Kingdom classical arts, literature, daily life, and Second Intermediate Period.",
+      "summary_ar": "الفنون الكلاسيكية والأدب والحياة اليومية في الدولة الوسطى وعصر الانتقال الثاني."
+    },
+    {
+      "id": "Z06",
+      "name_en": "Main Galleries 7–9 (New Kingdom)",
+      "name_ar": "القاعات الرئيسية 7–9 (الدولة الحديثة)",
+      "level": "Plateau (Upper)",
+      "indoor": true,
+      "recommended_minutes": 40,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "medium",
+      "eras": ["ERA-05"],
+      "themes": ["Society", "Kingship", "Beliefs"],
+      "summary_en": "New Kingdom empire, royal sculpture, jewelry, and religious life (excluding Tutankhamun).",
+      "summary_ar": "إمبراطورية الدولة الحديثة والنحت الملكي والحلي (باستثناء قاعات توت عنخ آمون)."
+    },
+    {
+      "id": "Z07",
+      "name_en": "Main Galleries 10–12 (Late & Graeco-Roman)",
+      "name_ar": "القاعات الرئيسية 10–12 (العصر المتأخر واليوناني الروماني)",
+      "level": "Plateau (Upper)",
+      "indoor": true,
+      "recommended_minutes": 35,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "low",
+      "eras": ["ERA-06", "ERA-07"],
+      "themes": ["Society", "Kingship", "Beliefs"],
+      "summary_en": "Third Intermediate Period, Late Period, Ptolemaic, and Graeco-Roman Egypt.",
+      "summary_ar": "عصر الانتقال الثالث والعصر المتأخر والعصران البطلمي واليوناني الروماني."
+    },
+    {
+      "id": "Z08",
+      "name_en": "Tutankhamun Galleries (Twin Wings)",
+      "name_ar": "قاعات توت عنخ آمون (الجناحان المتوازيان)",
+      "level": "Plateau (Upper)",
+      "indoor": true,
+      "recommended_minutes": 60,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "high",
+      "area_m2": 7500,
+      "wing_dimensions": "Two parallel 180m x 16m wings",
+      "dual_routes": [
+        { "id": "TUT-LIFE", "name_en": "Chronological / King's Life Route (Curatorial Path)", "name_ar": "مسار حياة الملك (المسار الزمني)" },
+        { "id": "TUT-DISCOVERY", "name_en": "Howard Carter 1922 Discovery Route (Reverse Narrative)", "name_ar": "مسار اكتشاف هوارد كارتر 1922 (السرد العكسي)" }
+      ],
+      "spatial_markers": ["Curatorial Path (black floor panel)", "Path of the Sun (luminous ceiling light)"],
+      "themes": ["Discovery", "Identity", "Funeral", "Lifestyle", "Rebirth"],
+      "summary_en": "Complete ~5,600-object burial hoard designed by Atelier Brückner, converging on the Golden Burial Mask chamber.",
+      "summary_ar": "مجموعة توت عنخ آمون الكاملة (~5,600 قطعة) في جناحين متوازيين يلتقيان عند قاعة القناع الذهبي."
+    },
+    {
+      "id": "Z09",
+      "name_en": "Khufu's Boats Museum",
+      "name_ar": "متحف مراكب خوفو",
+      "level": "Dedicated Pavilion (Southwest)",
+      "indoor": true,
+      "recommended_minutes": 25,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "low",
+      "summary_en": "4,500-year-old 43m cedarwood First Solar Boat plus live conservation/reassembly of the 1,650-piece Second Boat. Strong crowd-overflow anchor.",
+      "summary_ar": "مركب خوفو الأول من خشب الأرز (43 متراً) مع عرض حي لترميم وتجميع المركب الثاني."
+    },
+    {
+      "id": "Z10",
+      "name_en": "Children's Museum",
+      "name_ar": "متحف الطفل",
+      "level": "Nile Valley (Ground)",
+      "indoor": true,
+      "recommended_minutes": 45,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "medium",
+      "summary_en": "5,000 m² interactive heritage space for ages 6–9 and 10–12 (separate ticket & hours).",
+      "summary_ar": "مساحة تفاعلية (5,000 م²) للأطفال من 6 إلى 12 سنة بتذكرة ومواعيد مستقلة."
+    },
+    {
+      "id": "Z11",
+      "name_en": "Special & Immersive Zones",
+      "name_ar": "قاعات العروض الخاصة والتفاعلية",
+      "level": "Nile Valley / Mezzanine",
+      "indoor": true,
+      "recommended_minutes": 30,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "medium",
+      "summary_en": "Temporary exhibitions, Mixed-Reality Experience, and Eternal Sun Immersive Light Experience (Nov 2026–Apr 2027).",
+      "summary_ar": "المعارض المؤقتة وتجربة الواقع المختلط وعرض الشمس الأبدية الضوئي."
+    },
+    {
+      "id": "COMM",
+      "name_en": "Commercial Area (Dining & Retail)",
+      "name_ar": "المنطقة التجارية (المطاعم والمتاجر)",
+      "level": "Nile Valley (Ground)",
+      "indoor": true,
+      "recommended_minutes": 30,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "high",
+      "summary_en": "10 dining venues, 7 retail shops, rest seating, and shade.",
+      "summary_ar": "10 مطاعم ومقاهٍ و7 متاجر وأماكن استراحة مظللة."
+    },
+    {
+      "id": "GARDENS",
+      "name_en": "Exterior Gardens (Palm, Sculpture, Temple)",
+      "name_ar": "الحدائق الخارجية (النخيل، التماثيل، المعبد)",
+      "level": "Nile Valley (Ground)",
+      "indoor": false,
+      "recommended_minutes": 20,
+      "wheelchair_accessible": true,
+      "crowd_sensitivity": "low",
+      "summary_en": "Landscaped outdoor gardens with Pyramid vistas, playground, and quiet Temple Garden retreat.",
+      "summary_ar": "حدائق خارجية بإطلالات على الأهرامات وركن هادئ في حديقة المعبد."
+    }
+  ],
+  "cave_galleries": [
+    {
+      "id": "CAVE_01",
+      "parent_zone": "Z06",
+      "name_en": "Cave Gallery 1: Deir el-Medina (Workers' Village)",
+      "name_ar": "قاعة الكهف 1: دير المدينة (قرية العمال)",
+      "summary_en": "Intimate, low-lit thematic alcove exploring the daily lives of the royal tomb builders.",
+      "summary_ar": "قاعة غامرة تستعرض الحياة اليومية لبناة المقابر الملكية في دير المدينة."
+    },
+    {
+      "id": "CAVE_02",
+      "parent_zone": "Z06",
+      "name_en": "Cave Gallery 2: Valley of the Kings",
+      "name_ar": "قاعة الكهف 2: وادي الملوك",
+      "summary_en": "Atmospheric rock-cut tomb context contrasting with the expansive main halls.",
+      "summary_ar": "تجربة بصرية غامرة لسياق مقابر وادي الملوك."
+    },
+    {
+      "id": "CAVE_03",
+      "parent_zone": "Z05",
+      "name_en": "Cave Gallery 3: Priestesses of Hathor",
+      "name_ar": "قاعة الكهف 3: كاهنات حتحور",
+      "summary_en": "Focused chamber highlighting the cult, music, and rituals of Hathor.",
+      "summary_ar": "قاعة متخصصة تبرز طقوس وموسيقى كاهنات الإلهة حتحور."
+    },
+    {
+      "id": "CAVE_04",
+      "parent_zone": "Z07",
+      "name_en": "Cave Gallery 4: Underwater Cities off Alexandria",
+      "name_ar": "قاعة الكهف 4: المدن الغارقة بالإسكندرية",
+      "summary_en": "Submerged heritage pocket showcasing Graeco-Roman maritime archaeology.",
+      "summary_ar": "قاعة متخصصة للآثار الغارقة في الإسكندرية من العصر اليوناني الروماني."
+    }
+  ],
+  "timeline_eras": [
+    { "id": "ERA-01", "name_en": "Prehistoric & Predynastic", "name_ar": "ما قبل التاريخ وما قبل الأسرات", "span": "c. 700,000–3100 BCE", "zones": ["Z04"] },
+    { "id": "ERA-02", "name_en": "Early Dynastic & Old Kingdom", "name_ar": "بداية الأسرات والدولة القديمة", "span": "c. 3100–2181 BCE", "zones": ["Z04", "Z09"] },
+    { "id": "ERA-03", "name_en": "First Intermediate Period", "name_ar": "عصر الانتقال الأول", "span": "c. 2181–2055 BCE", "zones": ["Z04"] },
+    { "id": "ERA-04", "name_en": "Middle Kingdom & Second Intermediate", "name_ar": "الدولة الوسطى وعصر الانتقال الثاني", "span": "c. 2055–1550 BCE", "zones": ["Z05"] },
+    { "id": "ERA-05", "name_en": "New Kingdom", "name_ar": "الدولة الحديثة", "span": "c. 1550–1069 BCE", "zones": ["Z06", "Z01", "Z02", "Z03", "Z08"] },
+    { "id": "ERA-06", "name_en": "Third Intermediate & Late Period", "name_ar": "عصر الانتقال الثالث والعصر المتأخر", "span": "c. 1069–332 BCE", "zones": ["Z07"] },
+    { "id": "ERA-07", "name_en": "Ptolemaic & Graeco-Roman", "name_ar": "العصر البطلمي واليوناني الروماني", "span": "332 BCE–395 CE", "zones": ["Z07"] }
+  ]
+}

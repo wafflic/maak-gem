@@ -1,0 +1,284 @@
+@import "tailwindcss";
+
+:root {
+  --bg-alabaster: #FAF8F4;
+  --bg-limestone: #FFFFFF;
+  --bg-papyrus: #F5EFE4;
+  --ink-obsidian: #171717;
+  --ink-stone: #57534E;
+  --accent-gold-text: #A16207;
+  --accent-gold: #C89D3C;
+  --accent-gold-bright: #E7CA79;
+  --accent-teal: #0F5C61;
+  --accent-terracotta: #9A3412;
+  --hairline: rgba(23, 23, 23, 0.09);
+}
+
+@theme inline {
+  --color-alabaster: var(--bg-alabaster);
+  --color-limestone: var(--bg-limestone);
+  --color-papyrus: var(--bg-papyrus);
+  --color-obsidian: var(--ink-obsidian);
+  --color-stone: var(--ink-stone);
+  --color-gold-text: var(--accent-gold-text);
+  --color-gold: var(--accent-gold);
+  --color-gold-bright: var(--accent-gold-bright);
+  --color-teal: var(--accent-teal);
+  --color-terracotta: var(--accent-terracotta);
+  --font-sans: var(--font-inter), var(--font-cairo), system-ui, sans-serif;
+  --font-serif: var(--font-playfair), var(--font-cairo), Georgia, serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
+}
+
+html.bardy-text-lg {
+  font-size: 116%;
+}
+
+html[dir="rtl"] body {
+  font-family: var(--font-cairo), var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--bg-alabaster);
+  color: var(--ink-obsidian);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  min-height: 100vh;
+  caret-color: var(--accent-teal);
+  overflow-x: clip;
+}
+
+/* Themed browser surfaces (craft-floor) */
+::selection {
+  background-color: rgba(200, 157, 60, 0.28);
+  color: #171717;
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-alabaster);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(87, 83, 78, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 98, 7, 0.55);
+}
+
+/* Hide mobile horizontal nav scrollbar cleanly */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+html[dir="rtl"] .font-editorial {
+  font-family: var(--font-serif), var(--font-cairo);
+}
+
+/* Physical papyrus curl shadows & organic watercolor vignette mask */
+.papyrus-curl-top {
+  background: linear-gradient(
+    180deg,
+    rgba(64, 41, 10, 0.42) 0%,
+    rgba(92, 62, 18, 0.16) 28%,
+    rgba(92, 62, 18, 0) 100%
+  );
+}
+
+.papyrus-curl-bottom {
+  background: linear-gradient(
+    0deg,
+    rgba(64, 41, 10, 0.42) 0%,
+    rgba(92, 62, 18, 0.16) 28%,
+    rgba(92, 62, 18, 0) 100%
+  );
+}
+
+.papyrus-watercolor-mask {
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 50%, #000 68%, transparent 100%);
+}
+
+/* Architectural elevated sheet — soft offset blur, never hard block shadow */
+.gallery-sheet {
+  background-color: var(--bg-limestone);
+  border: 1px solid var(--hairline);
+  box-shadow:
+    0 1px 2px rgba(23, 23, 23, 0.04),
+    0 12px 32px -16px rgba(23, 23, 23, 0.09);
+}
+
+/* Archival linen fiber — used exclusively inside the unfurling papyrus scroll */
+.papyrus-linen {
+  background-color: var(--bg-papyrus);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(161, 98, 7, 0.032) 0px,
+      rgba(161, 98, 7, 0.032) 1px,
+      transparent 1px,
+      transparent 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(161, 98, 7, 0.02) 0px,
+      rgba(161, 98, 7, 0.02) 1px,
+      transparent 1px,
+      transparent 19px
+    );
+}
+
+/* Machined brushed-gold scroll end-rod with specular light band */
+.gold-rod {
+  background: linear-gradient(
+    180deg,
+    #8A6319 0%,
+    #DFC06C 24%,
+    #F3DF9E 38%,
+    #C89D3C 62%,
+    #8E671A 88%,
+    #64460D 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 230, 0.72),
+    0 6px 16px -6px rgba(23, 23, 23, 0.25);
+}
+
+.gold-rod-cap {
+  background: linear-gradient(
+    180deg,
+    #5A3E0C 0%,
+    #D4AF52 32%,
+    #9C7220 72%,
+    #452F08 100%
+  );
+}
+
+.scroll-fold-shadow {
+  box-shadow: inset 0 12px 18px -14px rgba(100, 70, 13, 0.22);
+}
+
+/* Smooth, cushioned museum-grade motion */
+:root {
+  --ease-museum: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button, a, select, input {
+  transition:
+    background-color 280ms var(--ease-museum),
+    border-color 280ms var(--ease-museum),
+    color 280ms var(--ease-museum),
+    box-shadow 320ms var(--ease-museum),
+    transform 320ms var(--ease-museum),
+    opacity 320ms var(--ease-museum);
+}
+
+@keyframes fadeUpSoft {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes beaconPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.65);
+    opacity: 0.15;
+  }
+}
+
+.animate-fade-soft {
+  animation: fadeUpSoft 520ms var(--ease-museum) both;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 7 7;
+  animation: dashFlow 1.6s linear infinite;
+}
+
+.animate-beacon {
+  animation: beaconPulse 2.2s var(--ease-museum) infinite;
+}
+
+/* Demo spotlight ring */
+.demo-spotlight {
+  box-shadow:
+    0 0 0 2px #0F5C61,
+    0 16px 36px -14px rgba(15, 92, 97, 0.26);
+  transition: box-shadow 380ms var(--ease-museum);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  size: landscape;
+  margin: 6mm;
+}
+
+@media print {
+  header, footer, .no-print {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    background: #F6E9C8 !important;
+    color: #1E1409 !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-only-card {
+    display: block !important;
+    width: 100% !important;
+    page-break-inside: avoid;
+  }
+}
