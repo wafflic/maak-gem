@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <rect x="3" y="20.8" width="22" height="3.2" rx="1.6" fill="#C89D3C" />
             </svg>
             <span className="font-editorial text-lg font-bold tracking-tight text-obsidian truncate">
-              {t("Ma'ak GEM", "معاك · GEM")}
+              {t("SESH 𓏞", "سِش 𓏞")}
             </span>
           </Link>
 
@@ -141,7 +141,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="border-t border-black/8 py-6 px-4 sm:px-6 text-xs text-stone no-print">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-editorial font-bold text-obsidian">Ma&apos;ak GEM</span>
+            <span className="font-editorial font-bold text-obsidian">
+              {t("SESH (𓏞) & BARDY", "سِش (𓏞) وبردي")}
+            </span>
             <span>·</span>
             <span>{t("Grand Egyptian Museum · Team HACK 723", "المتحف المصري الكبير · فريق HACK 723")}</span>
           </div>

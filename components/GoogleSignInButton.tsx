@@ -49,7 +49,7 @@ export function GoogleSignInButton() {
         <div className="animate-fade-soft rounded-2xl bg-white border border-black/15 shadow-md p-4 space-y-3 max-w-xl">
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/8">
             <p className="text-xs font-bold text-obsidian">
-              {t("Choose a Google account to continue to Ma'ak GEM", "اختر حساب جوجل للمتابعة إلى معاك")}
+              {t("Choose a Google account to continue to SESH (𓏞)", "اختر حساب جوجل للمتابعة إلى سِش (𓏞)")}
             </p>
             <button
               type="button"

@@ -34,9 +34,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ma'ak GEM — Navigate GEM Like a Local & Unroll Your BARDY Scroll",
+  title: "SESH (𓏞) & BARDY — Your Personal Royal Scribe at the Grand Egyptian Museum",
   description:
-    "Ma'ak GEM walks you through the Grand Egyptian Museum like a Cairo local using zero-AI math and develops your 1-of-1 physical BARDY papyrus scroll.",
+    "SESH (𓏞) connects Ancient Egypt to your culture, career, and hobbies using zero-AI math and forges your 1-of-1 BARDY papyrus keepsake at exit.",
   manifest: "/manifest.json",
 };
 

@@ -186,9 +186,9 @@ export const PHYSICAL_STATIONS: readonly PhysicalStation[] = [
     shortSeal_en: "Artisan's Limestone Station",
     shortSeal_ar: "محطة نقوش الحرفيين",
     whatYouDo_en:
-      "Lay your BARDY over a recessed replica artisan ostracon and gently burnish with a clean wooden stylus to lift the ancient sketch onto your scroll without ink.",
+      "Trace the recessed grooves of a 1:1 replica Deir el-Medina limestone ostracon with a clean wooden stylus—feeling the exact strokes of a 3,300-year-old village artist and unlocking the artisan seal on your BARDY at Gate 2.",
     whatYouDo_ar:
-      "ضع برديتك فوق لوح شقفة فنان مقلد محفور ومرّر القلم الخشبي النظيف برفق لرفع الرسم القديم بدون حبر.",
+      "تتبع الأخاديد المحفورة على شقفة حجر جيري مقلدة من دير المدينة بقلم خشبي ناعم لتشعر بضربات يد فنان مصري قديم، وتُفتح لك بصمة الحرفيين على برديتك عند الخروج من بوابة 2.",
     whyItSticks_en:
       "Traces the exact stroke of a 3,300-year-old village artisan in a hushed sanctuary.",
     whyItSticks_ar:

@@ -453,7 +453,7 @@ export async function downloadWrappedPapyrusPng(
   );
   ctx.fillStyle = "#6B4A14";
   ctx.font = "500 12.5px monospace";
-  ctx.fillText(`MA'AK GEM · ${signature.scrollCode}`, rightCiphCx, ciphY + 258, 440);
+  ctx.fillText(`SESH (𓏞) · ${signature.scrollCode}`, rightCiphCx, ciphY + 258, 440);
 
   // Vertical Hand-Inked Column Divider Rule
   ctx.strokeStyle = "rgba(114, 78, 17, 0.55)";
@@ -712,8 +712,8 @@ export async function downloadWrappedPapyrusPng(
   ctx.font = "600 15px Georgia, serif";
   ctx.fillText(
     lang === "ar"
-      ? "طُبعت هذه البردية الفريدة لك عند بوابة 2 · المتحف المصري الكبير · معاك"
-      : "HAND-PRESSED EL-QARAMOUS PAPYRUS PRINT EDITION · COLLECT AT GEM GATE 2 · MA'AK GEM",
+      ? "طُبعت هذه البردية الفريدة لك عند بوابة 2 · المتحف المصري الكبير · سِش (𓏞)"
+      : "HAND-PRESSED EL-QARAMOUS PAPYRUS PRINT EDITION · COLLECT AT GEM GATE 2 · SESH (𓏞) & BARDY",
     mapMidX,
     H - 102
   );

@@ -175,7 +175,7 @@ export function PhysicalStationCard({
           }`}
         >
           {isStamped
-            ? t(`✓ Done — Added to Your BARDY!`, `✓ تم — أُضيفت إلى برديتك!`)
+            ? t(`✓ Done — Saved for Your BARDY at Exit!`, `✓ تم — محفوظة لبرديتك عند الخروج!`)
             : t(`✦ I Did ${station.title_en}!`, `✦ أنجزت ${station.title_ar}!`)}
         </button>
       </div>

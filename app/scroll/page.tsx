@@ -882,7 +882,7 @@ export default function MyBardyPage() {
           <div className="flex items-center justify-between border-b-2 border-[#7A541C]/60 pb-2.5">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#6B4716] font-bold">
-                MA&apos;AK GEM · BARDY · {t("WIDE PRINTED PAPYRUS EDITION", "إصدار البردية العريضة المطبوعة")}
+                SESH (𓏞) · BARDY · {t("WIDE PRINTED PAPYRUS EDITION", "إصدار البردية العريضة المطبوعة")}
               </p>
               <div className="flex items-baseline gap-3 mt-0.5">
                 <h2 className="font-editorial text-2xl font-bold text-[#1E1308] tracking-wide">
