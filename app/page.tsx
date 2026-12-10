@@ -15,6 +15,7 @@ import {
   NATIONALITY_OPTIONS,
 } from "../lib/personalBridges";
 import { getZonePhoto } from "../lib/zonePhotos";
+import type { AgeBracket } from "../lib/bardyMath";
 import { SCENIC_ZONE_META, TODAY_AT_GEM } from "../lib/scenicProfiles";
 import { matchKindredPharaoh } from "../lib/hieroglyphs";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
@@ -47,6 +48,13 @@ const GROUP_CHIPS: ReadonlyArray<{ id: string; en: string; ar: string }> = [
   { id: "senior", en: "Senior", ar: "كبار السن" },
   { id: "rehla", en: "Rehla School", ar: "رحلة مدرسية" },
   { id: "scholar", en: "Scholar", ar: "باحث" },
+];
+
+const AGE_CHIPS: ReadonlyArray<{ id: AgeBracket; en: string; ar: string }> = [
+  { id: "kid_6_12", en: "Kids 6–12", ar: "أطفال 6–12" },
+  { id: "young_13_24", en: "13–24", ar: "13–24" },
+  { id: "adult_25_59", en: "25–59", ar: "25–59" },
+  { id: "senior_60_plus", en: "60+", ar: "+60" },
 ];
 
 const ACCESSIBILITY_CHIPS: ReadonlyArray<{
@@ -164,6 +172,7 @@ export default function TicketAndPathPage() {
     groupChip: string;
     timeBudget: number;
     isVisit2: boolean;
+    ageBracket: AgeBracket | null;
     accessibility: typeof state.input.accessibilityFlags;
   } | null>(null);
   const [profileSubmitted, setProfileSubmitted] = useState(false);
@@ -180,6 +189,7 @@ export default function TicketAndPathPage() {
           groupChip: state.input.groupChip,
           timeBudget: state.input.timeBudgetMin,
           isVisit2: state.input.isVisit2,
+          ageBracket: state.input.ageBracket ?? null,
           accessibility: state.input.accessibilityFlags,
         };
 
@@ -249,6 +259,7 @@ export default function TicketAndPathPage() {
     activeDraft.groupChip !== state.input.groupChip ||
     activeDraft.timeBudget !== state.input.timeBudgetMin ||
     activeDraft.isVisit2 !== state.input.isVisit2 ||
+    activeDraft.ageBracket !== (state.input.ageBracket ?? null) ||
     activeDraft.accessibility.stepFree !== state.input.accessibilityFlags.stepFree ||
     activeDraft.accessibility.lowSensory !== state.input.accessibilityFlags.lowSensory ||
     activeDraft.accessibility.tactileAudio !== state.input.accessibilityFlags.tactileAudio ||
@@ -267,6 +278,7 @@ export default function TicketAndPathPage() {
       isAdult18Plus: activeDraft.groupChip !== "rehla",
       timeBudgetMin: activeDraft.timeBudget,
       isVisit2: activeDraft.isVisit2,
+      ageBracket: activeDraft.ageBracket,
       accessibilityFlags: activeDraft.accessibility,
       minutesLeft: null,
       vibeFocus: null,
@@ -841,6 +853,31 @@ export default function TicketAndPathPage() {
                       ? t("✓ Visit #2 (Hidden Halls)", "✓ الزيارة الثانية (قاعات جديدة)")
                       : t("Visit #2?", "الزيارة الثانية؟")}
                   </button>
+                </div>
+
+                {/* Optional age / generation (tap again to clear) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold text-stone me-1">
+                    {t("Age (optional):", "العمر (اختياري):")}
+                  </span>
+                  {AGE_CHIPS.map((chip) => {
+                    const active = activeDraft.ageBracket === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => patchDraft({ ageBracket: active ? null : chip.id })}
+                        aria-pressed={active}
+                        className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer tabular-nums ${
+                          active
+                            ? "bg-obsidian text-white border-obsidian"
+                            : "bg-white text-obsidian border-black/12 hover:border-obsidian"
+                        }`}
+                      >
+                        {t(chip.en, chip.ar)}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Time Slider + 4 Accessibility Quick Chips */}

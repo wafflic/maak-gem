@@ -595,6 +595,18 @@ assert.notDeepEqual(
   "Liking vs. disliking a hall must dynamically change the remaining route"
 );
 
+// Age factor: kids pull in the Children's Museum even solo; seniors rest; bridges switch to kid tone
+const ageBase = { ...pivotTightInput, groupChip: "solo", timeBudgetMin: 240, accessibilityFlags: { ...pivotTightInput.accessibilityFlags, stepFree: false } };
+const kidPlan = solveBardyJourney({ ...ageBase, ageBracket: "kid_6_12" });
+const adultPlan = solveBardyJourney({ ...ageBase, ageBracket: "adult_25_59" });
+assert.ok(kidPlan.stops.some((s) => s.zoneId === "Z10"), "Kid age bracket must include the Children's Museum");
+assert.ok(!adultPlan.stops.some((s) => s.zoneId === "Z10"), "Solo adult must not be routed to the Children's Museum");
+const seniorPlan = solveBardyJourney({ ...ageBase, ageBracket: "senior_60_plus" });
+assert.ok(seniorPlan.stops.some((s) => s.isRestBreak), "Senior age bracket must get a rest break");
+const kidBridge = getPersonalBridge("Z09", "european", "engineer", "photography", "kid_6_12");
+const adultBridge = getPersonalBridge("Z09", "european", "engineer", "photography");
+assert.ok(kidBridge.text_en !== adultBridge.text_en && kidBridge.text_ar !== adultBridge.text_ar, "Kid bridge must change tone in EN and AR");
+
 console.log("BARDY TASK 4 CHECKS PASSED: 24D IDF Matching (Kenji #1=Khufu), Matrix-Driven Paths, Explicit Culture/Career Bridges, 18/18 Unique Zone Images & 0 Duplicate Route Photos (306 pairs), Interested Nearby Pivot & Live Like/Dislike Rerouting, Rocchio, Fastest-Next-Stop (Z08->COMM 4m) & 18/18 Unique Challenges OK.");
 
 // 14. Stage 5 Checks: 7 Material-Impact Stations (S1–S7), 10 Real Photo-Permitted GEM Monarchs (incl. Niche Kings) & Personalized Wrapped Copy

@@ -51,7 +51,16 @@ export interface VisitorInput {
   googleKeywords?: string[]; // Optional adult-only RAM-discarded keyword tags
   minutesLeft?: number | null; // Mid-visit "running out of time": remaining stops + walk to Gate 2 must fit
   vibeFocus?: VibeFocusId | null; // Mid-visit "changed my mind" vibe switch
+  ageBracket?: AgeBracket | null; // Optional age / generation factor (no birthdate stored)
 }
+
+export type AgeBracket = "kid_6_12" | "young_13_24" | "adult_25_59" | "senior_60_plus";
+
+// Age-driven zone pull: kids -> Children's Museum & the giant boat; young adults -> immersive/photo icons
+const AGE_BOOST_ZONES: Partial<Record<AgeBracket, string[]>> = {
+  kid_6_12: ["Z10", "Z09", "Z02"],
+  young_13_24: ["Z11", "Z01", "Z03"],
+};
 
 export type VibeFocusId = "gold" | "quiet" | "food" | "tech";
 
@@ -199,6 +208,15 @@ export function classifyVisitor(input: VisitorInput): ClassificationResult {
     acc[4] += 0.2;
   }
 
+  if (input.ageBracket === "kid_6_12") {
+    acc[3] += 0.6;
+  } else if (input.ageBracket === "senior_60_plus") {
+    acc[5] += 0.6;
+    acc[4] += 0.3;
+  } else if (input.ageBracket === "young_13_24") {
+    acc[0] += 0.25;
+  }
+
   // Visit #2 strongly boosts Hidden Depth & Calm
   if (input.isVisit2) {
     acc[1] += 0.65;
@@ -266,7 +284,9 @@ export function classifyVisitor(input: VisitorInput): ClassificationResult {
   const routingWeights: ScenicRoutingWeights = {
     alphaWalk: input.timeBudgetMin <= 110 ? 1.45 : 1.0,
     betaCrowd: input.accessibilityFlags.lowSensory ? 3.5 : 1.2 + userVector[4] * 1.6,
-    gammaFatigue: requireStepFree ? 2.4 : 0.6 + userVector[5] * 1.4,
+    gammaFatigue:
+      (requireStepFree ? 2.4 : 0.6 + userVector[5] * 1.4) +
+      (input.ageBracket === "senior_60_plus" ? 1.2 : 0),
     deltaScenic: 0.9 + userVector[1] * 0.6 + userVector[2] * 0.4,
     requireStepFree,
     scenicPreference: primary.scenicPreference,
@@ -373,15 +393,19 @@ export function solveBardyJourney(
   const tight = effectiveBudget <= 95 || (minutesLeft !== null && minutesLeft <= 95);
   const dwellFor = (zoneId: string) => {
     const base = SCENIC_ZONE_META[zoneId].defaultDwellMin;
-    return tight ? Math.max(10, Math.round(base * 0.65)) : base;
+    const ageScaled = input.ageBracket === "kid_6_12" ? base * 0.8 : base; // shorter kid attention spans
+    return Math.round(tight ? Math.max(10, ageScaled * 0.65) : ageScaled);
   };
+  const ageZones = new Set(input.ageBracket ? AGE_BOOST_ZONES[input.ageBracket] ?? [] : []);
+  const fatigueAtMin =
+    primary.fatigueThresholdMin * (input.ageBracket === "senior_60_plus" ? 0.6 : 1);
   const vibeZones = new Set(input.vibeFocus ? VIBE_FOCUS_ZONES[input.vibeFocus] : []);
 
   const seenSet = new Set<string>(input.visitedZoneIds);
   const candidatePool = ALL_EXPERIENCE_ZONES.filter((z) => {
     const meta = SCENIC_ZONE_META[z];
     if (!meta || (meta.isRestZone && !vibeZones.has(z))) return false;
-    if (z === "Z10" && input.groupChip !== "family" && input.groupChip !== "rehla") return false;
+    if (z === "Z10" && input.groupChip !== "family" && input.groupChip !== "rehla" && !ageZones.has(z)) return false;
     return true;
   });
 
@@ -445,7 +469,7 @@ export function solveBardyJourney(
     if (
       !restInserted &&
       pickedIds.length >= 2 &&
-      elapsedWalk + elapsedDwell >= primary.fatigueThresholdMin &&
+      elapsedWalk + elapsedDwell >= fatigueAtMin &&
       usableMin - (elapsedWalk + elapsedDwell) >= 32
     ) {
       const restId =
@@ -502,7 +526,7 @@ export function solveBardyJourney(
       );
       if (baseUtil < 0) continue;
 
-      const vibeBonus = vibeZones.has(zoneId) ? 1.2 : 0;
+      const vibeBonus = (vibeZones.has(zoneId) ? 1.2 : 0) + (ageZones.has(zoneId) ? (zoneId === "Z10" ? 1.6 : 0.6) : 0);
       const contrastBonus = transitionContrastBonus(currentId, zoneId);
       // Out of time: rank purely by must-see utility instead of utility-per-minute
       const efficiency =

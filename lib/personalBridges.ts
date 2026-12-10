@@ -394,14 +394,40 @@ function ensureExplicitCultureAndCareer(
  * Deterministic Personal Bridge Resolver: links EVERY ONE of the 18 GEM zones directly
  * to the visitor's Nationality, Career, or Hobby (zero AI, zero generic corridor fallback!).
  */
+// Kid-tone add-on: one playful look-up challenge per hall, each phrased differently (no shared opener)
+const KID_SPOT_LINES: Record<string, { en: string; ar: string }> = {
+  Z01: { en: "Kid challenge: stand under the obelisk and look for Ramesses II's name hidden on its base.", ar: "تحدي الصغار: قف تحت المسلة وابحث عن اسم رمسيس الثاني المخفي على قاعدتها." },
+  Z02: { en: "Can you guess how many elephants weigh as much as this king? About 15 — he weighs 83 tons!", ar: "هل تخمّن كم فيلاً يساوي وزن هذا الملك؟ حوالي 15 — وزنه 83 طناً!" },
+  Z03: { en: "Count the giant statues as you climb, then race to the window and spot the Pyramids.", ar: "عُدّ التماثيل العملاقة وأنت تصعد، ثم انظر من النافذة لترى الأهرامات." },
+  Z04: { en: "Find the oldest tool in the room: people made it before anyone could write.", ar: "ابحث عن أقدم أداة في القاعة: صنعها الناس قبل اختراع الكتابة." },
+  Z05: { en: "Pharaoh detective: find a crown and decide if it belongs to Upper or Lower Egypt.", ar: "محقق الفراعنة: ابحث عن تاج وقرّر هل هو لمصر العليا أم السفلى." },
+  Z06: { en: "Spot an animal-headed god and invent a superhero name for it.", ar: "ابحث عن إله برأس حيوان واخترع له اسم بطل خارق." },
+  Z07: { en: "Look for Greek-style faces mixed with Egyptian clothes — two worlds in one statue!", ar: "ابحث عن وجوه يونانية بملابس مصرية — عالمان في تمثال واحد!" },
+  Z08: { en: "Treasure hunt: Tutankhamun was about your big brother's age when he became king. Find his tiny chair!", ar: "صيد الكنز: كان توت عنخ آمون في عمر أخيك الكبير عندما صار ملكاً. ابحث عن كرسيه الصغير!" },
+  Z09: { en: "This boat is nearly as long as four school buses and has no nails. Can you see the ropes that hold it?", ar: "هذا المركب بطول أربع حافلات مدرسية تقريباً وبلا مسامير. هل ترى الحبال التي تربطه؟" },
+  Z10: { en: "This whole museum is made for curious kids — find the hands-on corner you like best.", ar: "هذا المتحف كله مصنوع للأطفال الفضوليين — ابحث عن الركن التفاعلي الذي يعجبك أكثر." },
+  Z11: { en: "Step inside the story: point at the moment you'd most like to time-travel to.", ar: "ادخل داخل القصة: أشر إلى اللحظة التي تتمنى السفر إليها عبر الزمن." },
+  COMM: { en: "Snack break! Guess which food ancient Egyptians also loved: bread, honey, or pizza?", ar: "استراحة طعام! خمّن أي طعام أحبه المصريون القدماء: الخبز أم العسل أم البيتزا؟" },
+  GARDENS: { en: "Garden quest: find a plant the ancient Egyptians used to make paper.", ar: "مهمة الحديقة: ابحث عن نبات استخدمه المصريون القدماء لصنع الورق." },
+  CAVE_01: { en: "These were the real tomb builders. Find a tool and act out how they used it.", ar: "هؤلاء هم بناة المقابر الحقيقيون. ابحث عن أداة ومثّل كيف استخدموها." },
+  CAVE_02: { en: "Whisper mission: walk like an explorer opening a secret royal tomb.", ar: "مهمة الهمس: امشِ كمستكشف يفتح مقبرة ملكية سرية." },
+  CAVE_03: { en: "Listen closely and imagine the jingling sistrum music the priestesses played.", ar: "استمع جيداً وتخيّل صوت السيستروم الذي عزفته الكاهنات." },
+  CAVE_04: { en: "Dive in! These treasures sat under the sea for 1,000+ years. Which one looks the most surprised?", ar: "اغطس! بقيت هذه الكنوز تحت البحر أكثر من 1000 عام. أيها يبدو الأكثر دهشة؟" },
+};
+
 export function getPersonalBridge(
   zoneId: string,
   nationality: NationalityId,
   career: CareerId,
-  hobby: HobbyId
+  hobby: HobbyId,
+  ageBracket?: string | null
 ): PersonalBridge {
   const raw = resolveRawPersonalBridge(zoneId, nationality, career, hobby);
-  return ensureExplicitCultureAndCareer(zoneId, raw, nationality, career);
+  const bridge = ensureExplicitCultureAndCareer(zoneId, raw, nationality, career);
+  const kid = ageBracket === "kid_6_12" ? KID_SPOT_LINES[zoneId] : undefined;
+  return kid
+    ? { ...bridge, text_en: `${kid.en} ${bridge.text_en}`, text_ar: `${kid.ar} ${bridge.text_ar}` }
+    : bridge;
 }
 
 function resolveRawPersonalBridge(

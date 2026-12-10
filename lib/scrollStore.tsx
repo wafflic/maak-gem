@@ -345,8 +345,10 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         lowSensory: state.input.accessibilityFlags.lowSensory,
         visitedZoneIds: state.input.visitedZoneIds,
         sentimentByZone: state.sentimentByZone,
+        ageBracket: state.input.ageBracket,
       }),
     [
+      state.input.ageBracket,
       state.nationality,
       state.career,
       state.hobby,

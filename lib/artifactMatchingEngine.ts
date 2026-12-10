@@ -617,6 +617,7 @@ export interface VisitorProfileForMatching {
   lowSensory: boolean;
   visitedZoneIds: string[];
   sentimentByZone: Record<string, "liked" | "disliked">;
+  ageBracket?: string | null;
 }
 
 function encodeNationalityVec(nationality: NationalityId): number[] {
@@ -730,7 +731,8 @@ function encodeHobbyVec(hobby: HobbyId): number[] {
 function encodeDemographicVec(
   groupChip: string,
   stepFree: boolean,
-  lowSensory: boolean
+  lowSensory: boolean,
+  ageBracket?: string | null
 ): number[] {
   const v = new Array<number>(D).fill(0);
   const add = (dim: FeatureDim, amt: number) => {
@@ -751,6 +753,16 @@ function encodeDemographicVec(
   if (groupChip === "scholar") {
     add("car_history_narrative", 0.85);
     add("mood_intimate_alcove", 0.7);
+  }
+  if (ageBracket === "kid_6_12") {
+    add("hob_family_discovery", 0.9);
+    add("mood_monumental_awe", 0.5);
+  } else if (ageBracket === "young_13_24") {
+    add("hob_natural_light_photo", 0.8);
+    add("cul_modern_architecture", 0.5);
+  } else if (ageBracket === "senior_60_plus") {
+    add("mood_rest_seating", 0.85);
+    add("hob_quiet_contemplation", 0.6);
   }
   if (lowSensory) {
     add("mood_acoustic_hush", 0.9);
@@ -791,7 +803,8 @@ function encodeVisitor24D(profile: VisitorProfileForMatching): {
   const demographicVec = encodeDemographicVec(
     profile.groupChip,
     profile.stepFree,
-    profile.lowSensory
+    profile.lowSensory,
+    profile.ageBracket
   );
 
   const v = new Array<number>(D).fill(0);
@@ -801,7 +814,9 @@ function encodeVisitor24D(profile: VisitorProfileForMatching): {
 
   const crowdCap = profile.lowSensory
     ? 0.52
-    : profile.groupChip === "senior" || profile.nationality === "japanese"
+    : profile.groupChip === "senior" ||
+      profile.ageBracket === "senior_60_plus" ||
+      profile.nationality === "japanese"
     ? 0.65
     : 0.85;
 

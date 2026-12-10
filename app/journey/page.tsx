@@ -102,7 +102,8 @@ export default function WalkGemPage() {
     stop.zoneId,
     state.nationality,
     state.career,
-    state.hobby
+    state.hobby,
+    state.input.ageBracket
   );
   const sentiment = state.sentimentByZone[stop.zoneId];
   const isLast = safeIdx + 1 >= plan.stops.length;
