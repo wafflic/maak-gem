@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SESH (𓏞) & BARDY — Step-by-Step Visual Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=DM+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --alabaster: #FAF8F4;
+    --obsidian: #121110;
+    --gold: #D4A942;
+    --teal: #0F5C61;
+    --teal-bright: #198289;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #141311;
+    color: #FFFFFF;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 80px;
+    gap: 28px;
+  }
+  .stage {
+    width: min(1120px, 95vw);
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+  .slide {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 580px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--obsidian);
+  }
+  .slide.light {
+    background: var(--alabaster);
+    color: var(--obsidian);
+  }
+  .bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, rgba(14,12,10,0.86) 0%, rgba(14,12,10,0.48) 52%, rgba(14,12,10,0.22) 100%);
+  }
+  .scrim-bottom {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(14,12,10,0.18) 0%, rgba(14,12,10,0.35) 55%, rgba(14,12,10,0.9) 100%);
+  }
+  .content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    padding: 46px 56px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .step-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .slide.light .step-tag { color: var(--teal); }
+  .step-dot {
+    width: 30px; height: 30px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: var(--obsidian);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+  .slide.light .step-dot { background: var(--obsidian); color: var(--gold); }
+  h1, h2 {
+    font-family: "Cinzel", Georgia, serif;
+    line-height: 1.08;
+    font-weight: 800;
+  }
+  h1 { font-size: clamp(44px, 5vw, 72px); }
+  h2 { font-size: clamp(32px, 3.5vw, 50px); }
+  .sub {
+    font-size: clamp(17px, 1.5vw, 22px);
+    opacity: 0.9;
+    font-weight: 500;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+    align-items: center;
+    flex: 1;
+  }
+  .phone-mock {
+    background: #FFFFFF;
+    color: var(--obsidian);
+    border-radius: 26px;
+    padding: 24px;
+    border: 6px solid #262320;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+  .chip-gold {
+    background: var(--gold);
+    color: var(--obsidian);
+    border-color: var(--gold);
+  }
+  .chip-teal {
+    background: var(--teal);
+    color: #FFFFFF;
+    border-color: var(--teal);
+  }
+  .slide-num {
+    position: relative;
+    z-index: 2;
+    padding: 0 56px 24px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.65;
+  }
+  .compass-ring {
+    width: 310px; height: 310px;
+    border-radius: 999px;
+    border: 3px solid rgba(212, 169, 66, 0.7);
+    background: radial-gradient(circle, rgba(15,92,97,0.5) 0%, rgba(18,17,16,0.92) 72%);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    box-shadow: 0 0 60px rgba(15, 92, 97, 0.45);
+  }
+  .pin {
+    position: absolute;
+    width: 64px; height: 64px;
+    border-radius: 999px;
+    border: 3px solid var(--gold);
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+  .pin img { width: 100%; height: 100%; object-fit: cover; }
+  .pivot-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .pivot-tile {
+    background: #FFFFFF;
+    color: var(--obsidian);
+    border-radius: 18px;
+    padding: 28px 18px;
+    text-align: center;
+    border: 1px solid rgba(23, 23, 23, 0.08);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .pivot-icon { font-size: 40px; }
+  .pivot-label { font-family: "Cinzel", serif; font-size: 18px; font-weight: 800; }
+  .station-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .station-box {
+    background: #FFFFFF;
+    border: 1px solid rgba(23, 23, 23, 0.1);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .station-box strong { font-family: "Cinzel", serif; font-size: 17px; color: var(--obsidian); }
+  .station-box span { font-size: 13px; color: #5B554C; }
+  .papyrus-visual {
+    background: url('/images/papyrus_texture.jpg') center/cover;
+    border-radius: 16px;
+    padding: 32px 28px;
+    text-align: center;
+    color: #170D04;
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+    border-top: 12px solid #5C3A10;
+    border-bottom: 12px solid #5C3A10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .controls {
+    position: fixed;
+    bottom: 14px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(18, 17, 16, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    z-index: 50;
+  }
+  .controls button {
+    background: var(--gold);
+    color: var(--obsidian);
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  @page { size: 13.333in 7.5in; margin: 0; }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body { background: #121110; }
+    .controls { display: none !important; }
+    .shell { padding: 0; }
+    .stage { width: 100%; gap: 0; }
+    .slide {
+      width: 13.333in; height: 7.5in; min-height: 0;
+      border-radius: 0; box-shadow: none;
+      page-break-after: always; break-after: page;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="stage">
+
+  <!-- SLIDE 1: COVER -->
+  <section class="slide">
+    <img src="/images/staircase.jpg" alt="GEM Grand Staircase" class="bg-img" />
+    <div class="scrim"></div>
+    <div class="content" style="justify-content:center; gap:20px; max-width:720px;">
+      <div class="step-tag"><span class="step-dot">𓏞</span> GEM Hackathon · Team HACK 723</div>
+      <h1>SESH <span style="color:var(--gold);">(𓏞)</span><br />&amp; BARDY</h1>
+      <p class="sub">One museum. Your exact story — hotel to Gate 2 and back.</p>
+    </div>
+    <div class="slide-num"><span>SESH (𓏞) &amp; BARDY</span><span>01 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 2: STEP 1 — SIGN UP & UBER LOCKED IN -->
+  <section class="slide light">
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">1</span> Step 1 · Before You Leave Your Hotel</div>
+      <div class="split">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <h2>Ticket &amp; Both Ubers Ready in 10 Seconds</h2>
+          <p class="sub" style="color:#5B554C;">Official Gate 2 QR pass. Return Uber scheduled upfront. 100% offline.</p>
+        </div>
+        <div class="phone-mock">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:800; color:var(--teal); font-size:13px;">✓ GATE 2 FAST-TRACK</span>
+            <span style="font-family:monospace; font-weight:700; font-size:12px;">GEM-2026-4821</span>
+          </div>
+          <div style="font-family:'Cinzel',serif; font-size:22px; font-weight:800;">SARAH · 10:30 AM</div>
+          <div style="background:#E8F3F3; border-radius:12px; padding:12px 14px; font-size:13px; font-weight:700; color:var(--teal);">
+            🚗 Arrival Uber · 09:45 AM → Gate 2
+          </div>
+          <div style="background:#FBF4E2; border-radius:12px; padding:12px 14px; font-size:13px; font-weight:700; color:#8A6416;">
+            🚗 Return Uber Reserved · 01:00 PM ← Gate 2
+          </div>
+          <div style="font-size:12px; color:#5B554C; font-weight:600;">✓ All 18 halls &amp; maps cached offline</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 1 · Pre-Visit</span><span>02 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 3: STEP 2 — PERSONAL MATCH -->
+  <section class="slide">
+    <img src="/images/khufu_boat.jpg" alt="Khufu Solar Boat" class="bg-img" />
+    <div class="scrim-bottom"></div>
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">2</span> Step 2 · Personal Match (&lt;5 ms · Zero AI)</div>
+      <div style="display:flex; flex-direction:column; gap:18px; max-width:860px;">
+        <h2>Ancient Egypt Connected to <em>Who You Are</em></h2>
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <span class="chip">🇯🇵 Kyoto Architect</span>
+          <span style="font-size:24px; color:var(--gold); font-weight:800;">→</span>
+          <span class="chip chip-gold">⛵ Khufu's Nail-Free Cedar Boat (Kigumi Twin)</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 2 · 24D Matching Engine</span><span>03 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 4: STEP 3 — PHOTO COMPASS -->
+  <section class="slide">
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">3</span> Step 3 · Navigate Inside GEM</div>
+      <div class="split">
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <h2>Follow the Photo Compass</h2>
+          <p class="sub">Centimeter-accurate UWB arrow + real hall photos + HERE step-free lifts.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <span class="chip chip-teal">10–30 cm UWB</span>
+            <span class="chip">Step-Free Lifts</span>
+          </div>
+        </div>
+        <div class="compass-ring">
+          <div class="pin" style="top:-22px; left:50%; transform:translateX(-50%);"><img src="/images/ramesses.jpg" alt="Ramesses" /></div>
+          <div class="pin" style="right:-22px; top:50%; transform:translateY(-50%);"><img src="/images/khufu_boat.jpg" alt="Khufu" /></div>
+          <div class="pin" style="bottom:-22px; left:50%; transform:translateX(-50%);"><img src="/images/staircase.jpg" alt="Staircase" /></div>
+          <span style="font-size:48px; color:var(--gold); line-height:1;">▲</span>
+          <span style="font-family:monospace; font-size:34px; font-weight:800;">38m</span>
+          <span style="font-size:13px; color:#A7D7DA; font-weight:700;">Ramesses II · Ahead</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 3 · Indoor Wayfinding</span><span>04 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 5: STEP 4 — 1-TAP PIVOTS -->
+  <section class="slide light">
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">4</span> Step 4 · Adapt Anytime</div>
+      <div style="display:flex; flex-direction:column; gap:26px; flex:1; justify-content:center;">
+        <h2>One Tap Changes Your Route Instantly</h2>
+        <div class="pivot-grid">
+          <div class="pivot-tile"><span class="pivot-icon">☕</span><span class="pivot-label">Hungry</span></div>
+          <div class="pivot-tile"><span class="pivot-icon">🪑</span><span class="pivot-label">Tired</span></div>
+          <div class="pivot-tile"><span class="pivot-icon">🌊</span><span class="pivot-label">Crowded</span></div>
+          <div class="pivot-tile"><span class="pivot-icon">⏱</span><span class="pivot-label">Short on Time</span></div>
+        </div>
+        <div style="text-align:center;">
+          <span class="chip chip-teal" style="font-size:16px; padding:12px 24px;">↓ Nearest Relief Hall in 4 Min via Glass Lift</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 4 · Live Mid-Visit Adaptation</span><span>05 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 6: STEP 5 — HANDS-ON STATIONS -->
+  <section class="slide light">
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">5</span> Step 5 · Hands-On Stations</div>
+      <div class="split">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <h2>Eyes Up. Hands On.</h2>
+          <div class="station-grid">
+            <div class="station-box"><strong>Granite Station</strong><span>Polish replica dust</span></div>
+            <div class="station-box"><strong>Sand Station</strong><span>Fill restoration column</span></div>
+            <div class="station-box"><strong>Cedar Joinery</strong><span>Lock nail-free joint</span></div>
+            <div class="station-box"><strong>Flash-Free Pledge</strong><span>Protect Tutankhamun</span></div>
+          </div>
+        </div>
+        <div style="height:390px; border-radius:16px; overflow:hidden; position:relative;">
+          <img src="/images/hanging_obelisk.jpg" alt="Hanging Obelisk" style="width:100%; height:100%; object-fit:cover;" />
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 5 · 7 Conservation-Safe Stations</span><span>06 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 7: STEP 6 — ASSIGNED KING SELFIE -->
+  <section class="slide">
+    <img src="/images/ramesses.jpg" alt="Ramesses II" class="bg-img" />
+    <div class="scrim"></div>
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">6</span> Step 6 · King Selfie Hunt</div>
+      <div style="display:flex; flex-direction:column; gap:18px; max-width:620px;">
+        <h2>Find Your Assigned King. Snap One Selfie.</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <span class="chip chip-gold">📸 Photo-Permitted Halls Only</span>
+          <span class="chip">🔒 100% On-Device</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 6 · Solo or Family Play</span><span>07 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 8: STEP 7 — RECEIVE BARDY AT EXIT -->
+  <section class="slide light">
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">7</span> Step 7 · Unlocked When You Finish</div>
+      <div class="split">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <h2>Unroll Your 1-of-1 BARDY at Exit</h2>
+          <p class="sub" style="color:#5B554C;">Comparative GEM Wrapped + painted El-Qaramous papyrus scroll at Gate 2.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <span class="chip chip-teal">Walked &gt;82% of Visitors</span>
+            <span class="chip chip-gold">220 EGP Print</span>
+          </div>
+        </div>
+        <div class="papyrus-visual">
+          <div style="font-size:26px; letter-spacing:0.24em; font-weight:800; text-shadow:0 0 12px #FBF1D6;">𓋴 𓄿 𓂋 𓄿 𓉔</div>
+          <div style="font-family:'Cinzel',serif; font-size:24px; font-weight:800; text-shadow:0 0 12px #FBF1D6;">SARAH</div>
+          <div style="font-weight:800; color:#0F334A; font-size:15px; text-shadow:0 0 10px #FBF1D6;">Royal Architect of Khufu's Solar Ship</div>
+          <div style="display:flex; gap:20px; font-family:'Cinzel',serif; font-weight:800; font-size:18px; color:#7A2410; text-shadow:0 0 10px #FBF1D6;">
+            <span>2.1 km</span><span>·</span><span>6 Halls</span><span>·</span><span>Top 12%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 7 · Exit Payoff</span><span>08 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 9: STEP 8 — WEAR IT & KEEP EXPLORING EGYPT -->
+  <section class="slide">
+    <div style="position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr;">
+      <img src="/images/merch-cartouche-necklace.jpg" alt="Cartouche Necklace" style="width:100%; height:100%; object-fit:cover;" />
+      <img src="/images/merch-cartouche-bracelet.jpg" alt="Cartouche Cuff" style="width:100%; height:100%; object-fit:cover;" />
+    </div>
+    <div class="scrim-bottom"></div>
+    <div class="content">
+      <div class="step-tag"><span class="step-dot">8</span> Step 8 · Gate 2 Boutique &amp; Beyond</div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <h2>Wear Your Cartouche. Ride to Your Next Egypt Stop.</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <span class="chip chip-gold">Silver / Brass · 390–450 EGP</span>
+          <span class="chip">18k Gold &amp; 25%-Off Bundle</span>
+          <span class="chip chip-teal">🚗 1-Tap Uber → Giza · NMEC · Saqqara</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num"><span>Step 8 · Keepsake &amp; Continuation</span><span>09 / 10</span></div>
+  </section>
+
+  <!-- SLIDE 10: WHY GEM WINS -->
+  <section class="slide">
+    <div class="content" style="align-items:center; text-align:center; justify-content:center; gap:26px;">
+      <div style="font-size:66px; color:var(--gold); line-height:1;">𓏞</div>
+      <h2>5 Million Visitors.<br />No Two Leave With the Same Story.</h2>
+      <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
+        <span class="chip chip-gold" style="font-size:17px;">90–180M EGP/yr Revenue</span>
+        <span class="chip chip-teal" style="font-size:17px;">$0 AI Cost</span>
+        <span class="chip" style="font-size:17px;">&lt;$15k Pilot</span>
+      </div>
+    </div>
+    <div class="slide-num"><span>SESH (𓏞) &amp; BARDY · Team HACK 723</span><span>10 / 10</span></div>
+  </section>
+
+</div>
+</div>
+
+<div class="controls">
+  <span>SESH (𓏞) &amp; BARDY · Step-by-Step Story</span>
+  <button type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+</body>
+</html>
