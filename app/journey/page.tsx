@@ -17,7 +17,7 @@ import { PhysicalStationCard } from "../../components/PhysicalStationCard";
 import { FamilyCrewGameCard } from "../../components/FamilyCrewGameCard";
 import { LiveMathDrawer } from "../../components/LiveMathDrawer";
 import { AiVoiceNarrator } from "../../components/AiVoiceNarrator";
-import type { PivotType } from "../../lib/bardyMath";
+import type { BardyJourneyPlan, PivotType, VibeFocusId } from "../../lib/bardyMath";
 
 const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
 // 80KB canvas renderer only loads when the 3D tab is opened.
@@ -26,6 +26,22 @@ const IsometricGemMap3D = dynamic(
   { ssr: false }
 );
 const MONUMENTAL_PEAKS = new Set(["Z01", "Z02", "Z03", "Z08", "Z09"]);
+const TIME_LEFT_OPTIONS = [30, 60, 90];
+const VIBE_OPTIONS: Array<{ id: VibeFocusId; en: string; ar: string }> = [
+  { id: "gold", en: "More Tutankhamun & Gold", ar: "المزيد من توت عنخ آمون والذهب" },
+  { id: "quiet", en: "Quiet Hidden Gems", ar: "كنوز هادئة مخفية" },
+  { id: "food", en: "Food & Gardens", ar: "طعام وحدائق" },
+  { id: "tech", en: "HoloLens & Tech", ar: "هولولنز والتقنية" },
+];
+
+// Remaining (not yet walked) stops and their minutes incl. the walk out to Gate 2
+function remainingOf(plan: BardyJourneyPlan, walked: string[]) {
+  const rest = plan.stops.filter((s) => !walked.includes(s.zoneId));
+  const min =
+    rest.reduce((sum, s) => sum + s.walkFromPrevMin + s.dwellMin, 0) +
+    (plan.exitRouteToGate2?.totalMinutes ?? 0);
+  return { ids: rest.map((s) => s.zoneId), min };
+}
 
 export default function WalkGemPage() {
   const { t } = useLang();
@@ -42,6 +58,7 @@ export default function WalkGemPage() {
     togglePhotoSnap,
     triggerPivot,
     toggleQuietMode,
+    replanRemaining,
   } = useBardySession();
 
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -49,6 +66,7 @@ export default function WalkGemPage() {
   const [storyMode, setStoryMode] = useState<"modern" | "verified">("modern");
   const [routeBanner, setRouteBanner] = useState<string | null>(null);
   const [aweCountdown, setAweCountdown] = useState<number | null>(null);
+  const [replanBase, setReplanBase] = useState<{ ids: string[]; min: number } | null>(null);
 
   // Calm 10-second Eyes-Up Awe Cue countdown timer
   useEffect(() => {
@@ -130,6 +148,26 @@ export default function WalkGemPage() {
       goToStop(Math.min(plan.stops.length - 1, safeIdx + 1));
     }
   };
+
+  const handleReplan = (patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }) => {
+    const walked = plan.stops.slice(0, safeIdx + 1).map((s) => s.zoneId);
+    setReplanBase(remainingOf(plan, walked));
+    setRouteBanner(null);
+    replanRemaining(walked, patch);
+  };
+
+  let replanDiff: string | null = null;
+  if (replanBase) {
+    const now = remainingOf(plan, state.completedZoneIds);
+    const swapped = now.ids.filter((id) => !replanBase.ids.includes(id)).length;
+    const dropped = replanBase.ids.filter((id) => !now.ids.includes(id)).length;
+    const saved = replanBase.min - now.min;
+    const swapEn = swapped > 0 ? `Swapped ${swapped} stop${swapped === 1 ? "" : "s"}` : dropped > 0 ? `Dropped ${dropped} stop${dropped === 1 ? "" : "s"}` : "Same stops";
+    const swapAr = swapped > 0 ? `تم تبديل ${swapped} محطة` : dropped > 0 ? `تم حذف ${dropped} محطة` : "نفس المحطات";
+    const timeEn = saved > 0 ? `saves ${saved} min` : saved < 0 ? `adds ${-saved} min` : "same time";
+    const timeAr = saved > 0 ? `توفير ${saved} دقيقة` : saved < 0 ? `إضافة ${-saved} دقيقة` : "نفس الوقت";
+    replanDiff = t(`${swapEn} · ${timeEn} · ${now.min} min left incl. walk to Gate 2`, `${swapAr} · ${timeAr} · متبقي ${now.min} دقيقة شاملة المشي لبوابة 2`);
+  }
 
   const handleNeedPivot = (pivot: PivotType, bannerEn: string, bannerAr: string) => {
     const nextPivot = state.activePivot === pivot ? null : pivot;
@@ -271,6 +309,59 @@ export default function WalkGemPage() {
           >
             ⏱ {t("Short on Time", "الوقت ضيق")}
           </button>
+        </div>
+
+        <div className="border-t border-black/8 pt-2.5 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-stone">
+              {t("Running out of time?", "الوقت ينفد؟")}
+            </span>
+            {TIME_LEFT_OPTIONS.map((min) => (
+              <button
+                key={min}
+                type="button"
+                onClick={() => handleReplan({ minutesLeft: state.input.minutesLeft === min ? null : min })}
+                aria-pressed={state.input.minutesLeft === min}
+                className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold border cursor-pointer tabular-nums ${
+                  state.input.minutesLeft === min
+                    ? "bg-gold-text text-white border-gold-text"
+                    : "bg-alabaster text-obsidian border-black/12 hover:border-obsidian"
+                }`}
+              >
+                {t(`${min} min left`, `متبقي ${min} دقيقة`)}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-stone">
+              {t("Changed my mind:", "غيّرت رأيي:")}
+            </span>
+            {VIBE_OPTIONS.map((vibe) => (
+              <button
+                key={vibe.id}
+                type="button"
+                onClick={() => handleReplan({ vibeFocus: state.input.vibeFocus === vibe.id ? null : vibe.id })}
+                aria-pressed={state.input.vibeFocus === vibe.id}
+                className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold border cursor-pointer ${
+                  state.input.vibeFocus === vibe.id
+                    ? "bg-teal text-white border-teal"
+                    : "bg-alabaster text-obsidian border-black/12 hover:border-obsidian"
+                }`}
+              >
+                {t(vibe.en, vibe.ar)}
+              </button>
+            ))}
+          </div>
+          {replanDiff && (
+            <p role="status" className="text-xs font-semibold text-teal tabular-nums">
+              {replanDiff}
+              {state.scheduledReturnUber && typeof state.input.minutesLeft === "number" &&
+                t(
+                  ` · Return Uber moved to ${state.scheduledReturnUber.pickupTime}`,
+                  ` · تم نقل موعد أوبر العودة إلى ${state.scheduledReturnUber.pickupTime}`
+                )}
+            </p>
+          )}
         </div>
       </section>
 

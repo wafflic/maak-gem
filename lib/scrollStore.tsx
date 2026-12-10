@@ -16,6 +16,7 @@ import {
   type BardyJourneyPlan,
   type PivotType,
   type ScrollSignature,
+  type VibeFocusId,
   type VisitorInput,
 } from "./bardyMath";
 import { SCENIC_ZONE_META, TICKET_PRESETS } from "./scenicProfiles";
@@ -227,6 +228,10 @@ interface BardyContextValue {
   recordCrewRound: (zoneId: string, picksByMemberId: Record<string, number>) => void;
   recordKingSelfie: (memberId: string, zoneId: string, selfieDataUrl: string) => void;
   completeStop: (zoneId: string) => void;
+  replanRemaining: (
+    walkedZoneIds: string[],
+    patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }
+  ) => void;
   setVibeStamp: (zoneId: string, stampId: string) => void;
   setZoneSentiment: (zoneId: string, sentiment: ZoneSentiment) => void;
   recordGuess: (zoneId: string, accuracyPct: number) => void;
@@ -801,6 +806,36 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  // Mid-visit replan: lock walked stops, change time/vibe, and move a booked return Uber to the new exit time
+  const replanRemaining = useCallback(
+    (
+      walkedZoneIds: string[],
+      patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }
+    ) => {
+      setState((prev) => {
+        const add = (list: string[]) =>
+          Array.from(new Set([...list, ...walkedZoneIds]));
+        let scheduledReturnUber = prev.scheduledReturnUber;
+        if (scheduledReturnUber && typeof patch.minutesLeft === "number") {
+          const at = new Date(Date.now() + patch.minutesLeft * 60000);
+          const h = at.getHours();
+          const pickupTime = `${h % 12 === 0 ? 12 : h % 12}:${String(at.getMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+          scheduledReturnUber = { ...scheduledReturnUber, pickupTime };
+        }
+        return {
+          ...prev,
+          completedZoneIds: add(prev.completedZoneIds),
+          visit2HistoryZoneIds: add(prev.visit2HistoryZoneIds),
+          input: { ...prev.input, ...patch },
+          activePivot: null,
+          urgentNeedInjection: null,
+          scheduledReturnUber,
+        };
+      });
+    },
+    []
+  );
+
   const completeStop = useCallback((zoneId: string) => {
     setState((prev) => {
       const nextCompleted = prev.completedZoneIds.includes(zoneId)
@@ -951,6 +986,8 @@ export function BardyProvider({ children }: { children: ReactNode }) {
           visitedZoneIds: seen,
           selectedTileIds: ["hidden_caves", "engineering"],
           googleKeywords: [],
+          minutesLeft: null,
+          vibeFocus: null,
         },
         completedZoneIds: [],
         polishedZoneIds: [],
@@ -994,6 +1031,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         recordCrewRound,
         recordKingSelfie,
         completeStop,
+        replanRemaining,
         setVibeStamp,
         setZoneSentiment,
         recordGuess,

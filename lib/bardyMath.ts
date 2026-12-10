@@ -49,7 +49,18 @@ export interface VisitorInput {
   isAdult18Plus: boolean;
   accessibilityFlags: VisitorAccessibilityFlags;
   googleKeywords?: string[]; // Optional adult-only RAM-discarded keyword tags
+  minutesLeft?: number | null; // Mid-visit "running out of time": remaining stops + walk to Gate 2 must fit
+  vibeFocus?: VibeFocusId | null; // Mid-visit "changed my mind" vibe switch
 }
+
+export type VibeFocusId = "gold" | "quiet" | "food" | "tech";
+
+export const VIBE_FOCUS_ZONES: Record<VibeFocusId, string[]> = {
+  gold: ["Z08", "Z02", "Z03"],
+  quiet: ["CAVE_01", "CAVE_02", "CAVE_03", "CAVE_04", "Z09"],
+  food: ["COMM", "GARDENS"],
+  tech: ["Z11", "Z09", "Z01"],
+};
 
 export interface ArchetypeScore {
   archetypeId: string;
@@ -357,12 +368,19 @@ export function solveBardyJourney(
     pivot === "short_on_time"
       ? Math.max(45, Math.round(input.timeBudgetMin * 0.7))
       : Math.max(50, input.timeBudgetMin);
-  const usableMin = Math.max(30, effectiveBudget - input.uberExitBufferMin);
+  let usableMin = Math.max(30, effectiveBudget - input.uberExitBufferMin);
+  const minutesLeft = input.minutesLeft ?? null;
+  const tight = effectiveBudget <= 95 || (minutesLeft !== null && minutesLeft <= 95);
+  const dwellFor = (zoneId: string) => {
+    const base = SCENIC_ZONE_META[zoneId].defaultDwellMin;
+    return tight ? Math.max(10, Math.round(base * 0.65)) : base;
+  };
+  const vibeZones = new Set(input.vibeFocus ? VIBE_FOCUS_ZONES[input.vibeFocus] : []);
 
   const seenSet = new Set<string>(input.visitedZoneIds);
   const candidatePool = ALL_EXPERIENCE_ZONES.filter((z) => {
     const meta = SCENIC_ZONE_META[z];
-    if (!meta || meta.isRestZone) return false;
+    if (!meta || (meta.isRestZone && !vibeZones.has(z))) return false;
     if (z === "Z10" && input.groupChip !== "family" && input.groupChip !== "rehla") return false;
     return true;
   });
@@ -380,11 +398,7 @@ export function solveBardyJourney(
     if (SCENIC_ZONE_META[doneId] && !pickedIds.includes(doneId)) {
       const doneRoute = findScenicRoute(currentId, doneId, weights);
       const doneWalk = doneRoute ? doneRoute.totalMinutes : 3;
-      const doneMeta = SCENIC_ZONE_META[doneId];
-      const doneDwell =
-        effectiveBudget <= 95
-          ? Math.max(10, Math.round(doneMeta.defaultDwellMin * 0.65))
-          : doneMeta.defaultDwellMin;
+      const doneDwell = dwellFor(doneId);
       pickedIds.push(doneId);
       elapsedWalk += doneWalk;
       elapsedDwell += doneDwell;
@@ -393,6 +407,9 @@ export function solveBardyJourney(
   }
 
   const lockedCount = pickedIds.length;
+  const lockedElapsed = elapsedWalk + elapsedDwell;
+  // "Running out of time": everything after the locked stops, incl. the walk to Gate 2, must fit
+  if (minutesLeft !== null) usableMin = lockedElapsed + Math.max(0, minutesLeft);
 
   let restInserted = pickedIds.some((id) => SCENIC_ZONE_META[id]?.isRestZone);
 
@@ -418,7 +435,10 @@ export function solveBardyJourney(
   }
 
   // Greedy + emotional contrast orienteering loop
-  const maxStops = effectiveBudget <= 95 ? 4 : effectiveBudget <= 150 ? 6 : 7;
+  const maxStops =
+    minutesLeft !== null
+      ? lockedCount + Math.max(0, Math.floor(minutesLeft / 25))
+      : effectiveBudget <= 95 ? 4 : effectiveBudget <= 150 ? 6 : 7;
 
   while (pickedIds.length < maxStops) {
     // Check fatigue threshold -> insert shaded rest zone automatically if time allows
@@ -450,7 +470,6 @@ export function solveBardyJourney(
 
     for (const zoneId of candidatePool) {
       if (pickedIds.includes(zoneId)) continue;
-      const meta = SCENIC_ZONE_META[zoneId];
       const crowdLevel =
         weights.crowdOverrides?.[zoneId] ?? getDefaultCrowdLevel(zoneId, 1.0);
 
@@ -462,10 +481,7 @@ export function solveBardyJourney(
       const route = findScenicRoute(currentId, zoneId, weights);
       if (!route) continue;
 
-      const dwell =
-        effectiveBudget <= 95
-          ? Math.max(10, Math.round(meta.defaultDwellMin * 0.65))
-          : meta.defaultDwellMin;
+      const dwell = dwellFor(zoneId);
 
       // Reserve true return walk to Gate 2 inside usableMin
       const exitLeg = findScenicRoute(zoneId, "GATE2", weights);
@@ -486,8 +502,13 @@ export function solveBardyJourney(
       );
       if (baseUtil < 0) continue;
 
+      const vibeBonus = vibeZones.has(zoneId) ? 1.2 : 0;
       const contrastBonus = transitionContrastBonus(currentId, zoneId);
-      const efficiency = (baseUtil + contrastBonus) / Math.max(1, (route.totalMinutes + dwell) / 20);
+      // Out of time: rank purely by must-see utility instead of utility-per-minute
+      const efficiency =
+        minutesLeft !== null
+          ? baseUtil + vibeBonus
+          : (baseUtil + vibeBonus + contrastBonus) / Math.max(1, (route.totalMinutes + dwell) / 20);
       if (efficiency > bestScore) {
         bestScore = efficiency;
         bestZone = zoneId;
@@ -502,17 +523,18 @@ export function solveBardyJourney(
     elapsedDwell += bestDwell;
     walkSinceRest += bestWalk;
     currentId = bestZone;
+    if (SCENIC_ZONE_META[bestZone].isRestZone) restInserted = true;
     if (walkSinceRest > 999) break;
   }
 
   // Review Focus #4 guard: even on ultra-tight 60m budgets, guarantee >= 1 iconic highlight (Z02)
-  if (pickedIds.length === 0) {
+  if (pickedIds.length === 0 && minutesLeft === null) {
     pickedIds.push("Z02");
   }
 
   // Peak-End 2-opt refinement: keep completed stops pinned, move Grand Staircase / peak awe near 70-80% if possible
   const freeSlice = pickedIds.slice(lockedCount);
-  if (freeSlice.length >= 3) {
+  if (freeSlice.length >= 3 && minutesLeft === null) {
     const aweIdx = freeSlice.reduce((bestI, id, i, arr) => {
       const curAwe = SCENIC_ZONE_META[id]?.scenic.awe ?? 0;
       const bestAwe = SCENIC_ZONE_META[arr[bestI]]?.scenic.awe ?? 0;
@@ -543,15 +565,14 @@ export function solveBardyJourney(
     const meta = SCENIC_ZONE_META[zoneId];
     const route = findScenicRoute(prevNode, zoneId, weights);
     const walkMin = route ? route.totalMinutes : 3;
-    const rawDwell =
-      effectiveBudget <= 95
-        ? Math.max(10, Math.round(meta.defaultDwellMin * 0.65))
-        : meta.defaultDwellMin;
+    const rawDwell = dwellFor(zoneId);
     const remainingStopsAfter = finalOrder.length - idx - 1;
     const reserveForLater = remainingStopsAfter * 6;
     const availableHere = maxActiveMin - (totalWalkMin + totalDwellMin + walkMin) - reserveForLater;
-    if (idx > 0 && availableHere < 5) break;
-    const dwellMin = Math.max(5, Math.min(rawDwell, Math.max(5, availableHere)));
+    if (idx > 0 && idx >= lockedCount && availableHere < 5) break;
+    // Locked (already walked) stops keep their real dwell so "minutes left" is measured from now
+    const dwellMin =
+      idx < lockedCount ? rawDwell : Math.max(5, Math.min(rawDwell, Math.max(5, availableHere)));
 
     clockMin += walkMin;
     totalWalkMin += walkMin;

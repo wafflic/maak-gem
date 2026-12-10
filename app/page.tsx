@@ -268,6 +268,8 @@ export default function TicketAndPathPage() {
       timeBudgetMin: activeDraft.timeBudget,
       isVisit2: activeDraft.isVisit2,
       accessibilityFlags: activeDraft.accessibility,
+      minutesLeft: null,
+      vibeFocus: null,
     });
     setDraftState(null);
     setProfileSubmitted(true);

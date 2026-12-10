@@ -301,6 +301,31 @@ assert.ok(
   `Pivot with completed stops overran usable budget: walk=${pivotWithDone.totalWalkMin}, dwell=${pivotWithDone.totalDwellMin}, exit=${exitWalk}, max=${140 - 20}`
 );
 
+// 9. "Running out of time": remaining stops + walk to Gate 2 never exceed the minutes left
+for (const done of [["Z01"], ["Z01", "Z02"], ["Z02", "Z03", "Z08"]]) {
+  for (const minutesLeft of [30, 60, 90]) {
+    for (const vibeFocus of [null, "gold", "quiet", "food", "tech"]) {
+      const trimmed = solveBardyJourney({ ...pivotTightInput, timeBudgetMin: 300, minutesLeft, vibeFocus }, {}, null, done);
+      const ids = trimmed.stops.map((s) => s.zoneId);
+      assert.equal(new Set(ids).size, ids.length, `Duplicate stop in trimmed route: ${ids}`);
+      assert.deepEqual(trimmed.stops.slice(0, done.length).map((s) => s.zoneId), done, "Completed stops must stay pinned");
+      const rest = trimmed.stops.slice(done.length);
+      const restMin =
+        rest.reduce((sum, s) => sum + s.walkFromPrevMin + s.dwellMin, 0) +
+        (trimmed.exitRouteToGate2 ? trimmed.exitRouteToGate2.totalMinutes : 0);
+      assert.ok(
+        restMin <= minutesLeft,
+        `Trim to ${minutesLeft}m (done=${done}, vibe=${vibeFocus}) overran: ${restMin}m`
+      );
+    }
+  }
+}
+const quietVibe = solveBardyJourney({ ...pivotTightInput, timeBudgetMin: 300, vibeFocus: "quiet" }, {}, null, ["Z01"]);
+assert.ok(
+  quietVibe.stops.slice(1).some((s) => s.zoneId.startsWith("CAVE_") || s.zoneId === "Z09"),
+  "Quiet vibe must pull a hidden cave or Khufu boat into the remaining route"
+);
+
 console.log("BARDY TASK 3 CHECKS PASSED: 10-Archetype Cosine, Scenic Orienteering, Pivots, Visit #2, FNV-1a 1-of-1 & Crew Math OK.");
 
 // 9. 24D Artifact Matching Engine (Kenji Sato, Online Rocchio, Fastest-Next-Stop Need Interrupt & 18 Unique Challenges)
