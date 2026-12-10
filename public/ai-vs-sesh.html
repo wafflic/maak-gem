@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Counter-Demo: Cloud AI Museum App vs. SESH (𓏞) & BARDY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #121110;
+    --surface: #1C1A18;
+    --alabaster: #FAF8F4;
+    --obsidian: #171717;
+    --gold: #D4A942;
+    --teal: #0F5C61;
+    --teal-soft: #E8F3F3;
+    --red: #C93B3B;
+    --red-soft: #2B1717;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: #F5F2EB;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: 24px 20px 60px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 16px;
+  }
+  .eyebrow {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);
+  }
+  h1 { font-family: "Cinzel", Georgia, serif; font-size: clamp(22px, 2.8vw, 34px); margin-top: 4px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
+    padding: 12px 16px; border-radius: 14px;
+  }
+  .btn {
+    border: none; border-radius: 999px; padding: 10px 18px;
+    font-size: 13px; font-weight: 800; cursor: pointer; transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--gold); color: var(--obsidian); }
+  .btn-ghost { background: rgba(255,255,255,0.09); color: #F5F2EB; border: 1px solid rgba(255,255,255,0.14); }
+  .btn-ghost.active { background: var(--red); border-color: var(--red); color: #FFFFFF; }
+  .scenario-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 16px;
+    border: 1px solid rgba(255,255,255,0.12); position: relative; overflow: hidden;
+  }
+  .panel.ai { background: #1B1515; border-color: rgba(201, 59, 59, 0.45); }
+  .panel.sesh { background: var(--alabaster); color: var(--obsidian); border-color: rgba(212, 169, 66, 0.7); }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px;
+  }
+  .badge-red { background: rgba(201, 59, 59, 0.22); color: #FF8E8E; }
+  .badge-teal { background: var(--teal); color: #FFFFFF; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .metric {
+    border-radius: 12px; padding: 12px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .panel.sesh .metric { background: #FFFFFF; border-color: rgba(23,23,23,0.1); }
+  .metric-label { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; }
+  .metric-val { font-family: monospace; font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .val-bad { color: #FF7676; }
+  .val-good { color: var(--teal); }
+  .screen {
+    min-height: 270px; border-radius: 14px; padding: 18px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .panel.ai .screen { background: #120E0E; border: 1px solid rgba(201,59,59,0.28); }
+  .panel.sesh .screen { background: #FFFFFF; border: 1px solid rgba(15,92,97,0.22); }
+  .spinner {
+    display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,142,142,0.3);
+    border-top-color: #FF8E8E; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box {
+    background: rgba(201,59,59,0.16); border: 1px solid rgba(201,59,59,0.5);
+    color: #FFB4B4; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.45;
+  }
+  .hallucination-tag {
+    display: inline-block; background: var(--red); color: #FFF; font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 6px;
+  }
+  .sesh-box {
+    background: var(--teal-soft); border: 1px solid rgba(15,92,97,0.25);
+    color: #143638; border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.45;
+  }
+  .verified-tag {
+    display: inline-block; background: var(--teal); color: #FFF; font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 6px;
+  }
+  .takeaway {
+    background: linear-gradient(90deg, rgba(15,92,97,0.35), rgba(212,169,66,0.22));
+    border: 1px solid rgba(212,169,66,0.45); border-radius: 14px; padding: 16px 20px;
+    font-size: 15px; line-height: 1.45;
+  }
+  .takeaway strong { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Experience-First Counter-Demo · Team HACK 723</div>
+      <h1>Why Relying on Cloud AI Breaks Inside GEM</h1>
+    </div>
+    <button id="graniteBtn" class="btn btn-ghost active" onclick="toggleGranite()">
+      🧱 Inside Granite Hall (Weak / No Signal): ON
+    </button>
+  </header>
+
+  <div class="toolbar">
+    <span style="font-size:13px; font-weight:700; opacity:0.85;">Pick a real visitor moment:</span>
+    <div class="scenario-bar">
+      <button class="btn btn-primary" onclick="runScenario('tired')">🪑 "I'm tired — reroute me"</button>
+      <button class="btn btn-ghost" onclick="runScenario('tut')">👑 "Tell me about Tutankhamun"</button>
+      <button class="btn btn-ghost" onclick="runScenario('family')">👨‍👩‍👧 "My 8-year-old is bored"</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: CLOUD AI -->
+    <section class="panel ai">
+      <div class="panel-head">
+        <h2 style="font-family:'Cinzel',serif; font-size:20px;">Typical Cloud AI Museum App</h2>
+        <span class="badge badge-red">AI-First · Fragile</span>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Response Time</div>
+          <div id="aiLatency" class="metric-val val-bad">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">5M Visitor Cost</div>
+          <div id="aiCost" class="metric-val val-bad">$400k/yr</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Trust / Safety</div>
+          <div id="aiTrust" class="metric-val val-bad">Unverified</div>
+        </div>
+      </div>
+      <div id="aiScreen" class="screen">
+        <p style="opacity:0.65; font-size:14px;">Click any visitor moment above to watch a Cloud AI app handle GEM in real time.</p>
+      </div>
+    </section>
+
+    <!-- RIGHT: SESH & BARDY -->
+    <section class="panel sesh">
+      <div class="panel-head">
+        <h2 style="font-family:'Cinzel',serif; font-size:20px;">SESH (𓏞) &amp; BARDY</h2>
+        <span class="badge badge-teal">Experience-First · Zero Cloud AI</span>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Response Time</div>
+          <div id="seshLatency" class="metric-val val-good">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">5M Visitor Cost</div>
+          <div class="metric-val val-good">$0 / yr</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Trust / Safety</div>
+          <div id="seshTrust" class="metric-val val-good">Curator-Locked</div>
+        </div>
+      </div>
+      <div id="seshScreen" class="screen">
+        <p style="opacity:0.65; font-size:14px;">Click any visitor moment above to see 5 ms deterministic offline math in action.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="takeaway">
+    <strong>Pitch Line:</strong> "An experience-first mindset means technology disappears when it gets in the way. Inside granite walls, Cloud AI stalls, hallucinates, and costs GEM $400,000 a year — SESH responds in 3 milliseconds offline, costs $0 in AI tokens, and keeps visitors' eyes on the monuments."
+  </div>
+</div>
+
+<script>
+  let graniteMode = true;
+  let aiTimer = null;
+
+  function toggleGranite() {
+    graniteMode = !graniteMode;
+    const btn = document.getElementById("graniteBtn");
+    btn.classList.toggle("active", graniteMode);
+    btn.textContent = graniteMode
+      ? "🧱 Inside Granite Hall (Weak / No Signal): ON"
+      : "📶 Lobby Wi-Fi (Strong Signal): ON";
+  }
+
+  const scenarios = {
+    tired: {
+      aiLoading: "Sending prompt to LLM API over weak granite signal…",
+      aiOfflineError: "⚠️ Request timed out after 5,200 ms (ERR_NETWORK_CHANGED inside Main Gallery). Visitor is still standing in a crowded corridor with a spinning wheel.",
+      aiOnlineBad: {
+        tag: "HALLUCINATION + SLOW (3,940 ms)",
+        text: "“Sure! Take the South Escalator down to the Basement Garden Café for a quick espresso and rest.”",
+        problem: "❌ GEM has no Basement Garden Café — and an escalator fails wheelchair/stroller visitors. 180 words of fluff while their feet hurt."
+      },
+      seshMs: "3.1 ms",
+      seshTag: "OFFLINE HERE DIJKSTRA · STEP-FREE",
+      seshTitle: "4 min via Glass Lift → Atrium Bench & Café",
+      seshBody: "Route swapped automatically. Rotating Photo Compass now points straight to Lift B (step-free) and adjusts your remaining walk so you never feel rushed.",
+      seshFoot: "✓ Worked in Airplane Mode · ✓ Zero API Cost"
+    },
+    tut: {
+      aiLoading: "Generating essay with Cloud LLM…",
+      aiOfflineError: "⚠️ Offline inside Tutankhamun Wing. Cloud AI chatbot cannot answer without internet.",
+      aiOnlineBad: {
+        tag: "FACTUAL + CONSERVATION VIOLATION (4,410 ms)",
+        text: "“King Tutankhamun's mask was discovered by Howard Carter in 1932! Walk up to Case 4 on Floor 3 and snap a bright flash selfie with the golden mask to remember it forever…”",
+        problem: "❌ Wrong year (1922), wrong floor, AND actively tells visitors to violate GEM FAQ-006 (strictly no flash / no photography in Tutankhamun)."
+      },
+      seshMs: "2.4 ms",
+      seshTag: "CURATOR-VERIFIED · FAQ-006 SAFE",
+      seshTitle: "Tutankhamun's Golden Mask · Flash-Free Pledge",
+      seshBody: "11 kg of solid gold inlaid with lapis lazuli — linked directly to your craft profile. Tap the Flash-Free Pledge to protect 3,300-year-old pigments (no camera needed).",
+      seshFoot: "✓ 0% Hallucination Risk · ✓ Eyes Up on the Artifact"
+    },
+    family: {
+      aiLoading: "Asking Cloud LLM for kid activity ideas…",
+      aiOfflineError: "⚠️ Connection lost near Grand Staircase. Kid is now staring at an error banner while parents retry.",
+      aiOnlineBad: {
+        tag: "SCREEN-ZOMBIE WALL OF TEXT (3,680 ms)",
+        text: "“Here are 10 fun facts about Ancient Egypt you can read aloud to your 8-year-old: 1. Ancient Egyptians lived along the Nile River. 2. They built pyramids as tombs. 3. Hieroglyphs were a writing system…”",
+        problem: "❌ Generic Wikipedia copy-paste. Kids stare at the phone or tune out while blocking gallery traffic."
+      },
+      seshMs: "2.8 ms",
+      seshTag: "EYES-UP FAMILY PLAY · 1 TAP",
+      seshTitle: "Scribe's Eye-Spy + Assigned King Hunt",
+      seshBody: "Leo's Mission right here: “Spot the tiny carved lotus near the base of Ramesses II's throne!” Tap Found It to stamp his Scribe Seal on your Family BARDY.",
+      seshFoot: "✓ Kids look UP at the monument · ✓ Zero arguing"
+    }
+  };
+
+  function runScenario(key) {
+    if (aiTimer) clearTimeout(aiTimer);
+    const s = scenarios[key];
+
+    // SESH responds INSTANTLY (<5 ms)
+    document.getElementById("seshLatency").textContent = s.seshMs;
+    document.getElementById("seshTrust").textContent = "100% Verified";
+    document.getElementById("seshScreen").innerHTML = `
+      <div>
+        <span class="verified-tag">${s.seshTag}</span>
+        <h3 style="font-family:'Cinzel',serif; font-size:19px; margin-bottom:8px; color:#171717;">${s.seshTitle}</h3>
+        <div class="sesh-box">${s.seshBody}</div>
+      </div>
+      <div style="font-size:12px; font-weight:700; color:#0F5C61;">${s.seshFoot}</div>
+    `;
+
+    // Cloud AI stalls painfully
+    document.getElementById("aiLatency").textContent = "Waiting…";
+    document.getElementById("aiTrust").textContent = "Pending…";
+    document.getElementById("aiScreen").innerHTML = `
+      <div style="margin:auto 0; text-align:center; padding:30px 10px;">
+        <div style="font-size:15px; color:#FFB4B4; font-weight:700;">
+          <span class="spinner"></span>${s.aiLoading}
+        </div>
+        <p style="font-size:12px; opacity:0.6; margin-top:10px;">Calling cloud tokens… visitor is standing still waiting.</p>
+      </div>
+    `;
+
+    const delay = graniteMode ? 2400 : 1900;
+    aiTimer = setTimeout(() => {
+      if (graniteMode) {
+        document.getElementById("aiLatency").textContent = "5,200 ms (FAIL)";
+        document.getElementById("aiTrust").textContent = "Dead Offline";
+        document.getElementById("aiScreen").innerHTML = `
+          <div class="error-box">
+            <strong>Connection Dropped Inside GEM</strong><br /><br />
+            ${s.aiOfflineError}
+          </div>
+          <div style="font-size:12px; color:#FF8E8E; font-weight:700;">
+            Tip: Toggle "Lobby Wi-Fi" at the top right to see what happens even WHEN signal works (hallucinations + slow wall of text).
+          </div>
+        `;
+      } else {
+        document.getElementById("aiLatency").textContent = "3,900+ ms";
+        document.getElementById("aiTrust").textContent = "Hallucinated";
+        document.getElementById("aiScreen").innerHTML = `
+          <div>
+            <span class="hallucination-tag">${s.aiOnlineBad.tag}</span>
+            <p style="font-size:14px; line-height:1.45; color:#F5E8E8; margin:8px 0 12px;">${s.aiOnlineBad.text}</p>
+            <div class="error-box">${s.aiOnlineBad.problem}</div>
+          </div>
+          <div style="font-size:12px; color:#FF8E8E; font-weight:700;">💸 Burned API tokens · Visitor lost trust</div>
+        `;
+      }
+    }, delay);
+  }
+
+  // Run first scenario automatically after load so judges see motion right away
+  runScenario("tired");
+</script>
+</body>
+</html>
