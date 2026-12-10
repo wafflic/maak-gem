@@ -45,6 +45,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Screenshot checked at 390 px: 0 px horizontal overflow, no runtime errors. The RSC prefetch 404s on a plain static server already happened before this change (Next 16 writes `__next.<route>/__PAGE__.txt` folders).
 
 ## Task 6: Offline PWA and service worker completeness
+- Commit: `c1ec6b8`
 - Requirement: Technical Implementation and Feasibility (the airplane-mode demo).
 - Files:
   - `public/sw.js`:
@@ -56,3 +57,15 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
   - `scripts/verify.mjs`: asserts that all 25/25 files in `public/images` and all 5 routes are precached, and that every literal `/images/...` path in app/components/lib exists on disk.
 - Verified with headless Chromium: opened only `/`, went offline, then hard-loaded `/journey/`, `/scroll/`, `/map/` and `/ask/`. All rendered with 0 errors (59 cache entries).
 - Known limit: the lazily loaded 3D map chunk is not referenced in the HTML, so it is only cached after the 3D tab has been opened once online.
+
+## Task 7: Conversational `/ask` with grounding and route actions
+- Requirement: the "conversational interface or chatbot" MVP format on page 3, and Visitor Questions 1–9.
+- Files: `app/ask/page.tsx`. Intent cards (EN and AR patterns) sit on top of the existing grounded search, and each acts on the real plan:
+  - "Where can I eat?" gives the nearest dining from the visitor's current stop, with a "Route to … now (N min)" button (hungry pivot, then `/journey`).
+  - "I only have 1 hour left" (also "30 min", "ساعة", "نصف ساعة") gives "Trim my walk to N min" through Task 1's `minutesLeft`.
+  - "What shouldn't I miss?" lists the top 3 stops by utility for this profile, plus "Add <#1 artifact match> to my walk" when it is missing.
+  - "Royal Mummies" gives the NMEC answer and an Uber deep link to NMEC (Fustat), using the coordinates already in `lib/egyptNextDestinations.ts`.
+  - Restrooms: cites FAQ-007 (accessible restrooms exist) and openly declines to guess locations, because none are in the verified data.
+- Weak keyword matches under 50% are hidden when an intent card answers. Out-of-scope questions still abstain.
+- Verified in headless Chromium: 10 queries (EN and AR) give the right cards, "Mars rover" abstains, and "Trim my walk" lands on `/journey` with the 60-min chip active. 0 runtime errors.
+- Note: the brief mentioned `data/faqs.json`, but that file doesn't exist. The FAQs are in `data/gem/faqs_and_quizzes.json` and weren't changed.
