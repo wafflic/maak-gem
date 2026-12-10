@@ -3,40 +3,37 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SESH (𓏞) & BARDY — Team HACK 723 · GEM Hackathon 4th Edition</title>
+<title>SESH (𓏞) & BARDY — Visual Pitch Deck · Team HACK 723</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
 <style>
   :root {
     --alabaster: #FAF8F4;
-    --sand: #F1EBDD;
     --obsidian: #171717;
     --stone: #5B554C;
     --gold: #C89D3C;
     --gold-deep: #8A6416;
     --teal: #0F5C61;
-    --teal-soft: #E6F2F2;
-    --border: rgba(23, 23, 23, 0.11);
+    --teal-soft: #E8F3F3;
+    --border: rgba(23, 23, 23, 0.1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     min-height: 100%;
-    background: #1B1917;
+    background: #1A1816;
     color: var(--obsidian);
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    overflow-y: auto;
   }
   .deck-shell {
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 28px;
-    padding: 28px 20px 64px;
+    padding: 28px 20px 72px;
   }
   .stage {
-    width: min(1120px, 95vw);
+    width: min(1100px, 95vw);
     display: flex;
     flex-direction: column;
     gap: 28px;
@@ -44,703 +41,498 @@
   .slide {
     position: relative;
     width: 100%;
-    min-height: 600px;
     aspect-ratio: 16 / 9;
-    padding: 36px 46px 30px;
+    min-height: 580px;
+    padding: 40px 52px 30px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background: var(--alabaster);
-    border-radius: 14px;
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+    border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
     overflow: hidden;
   }
-  .top-frieze {
+  .top-bar {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: 0; left: 0; right: 0;
     height: 6px;
-    background: linear-gradient(90deg, var(--teal) 0%, var(--gold) 50%, var(--teal) 100%);
-  }
-  .slide-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
+    background: linear-gradient(90deg, var(--teal), var(--gold), var(--teal));
   }
   .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--teal);
-    margin-bottom: 6px;
-  }
-  .rubric-pill {
-    flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold-deep);
-    background: rgba(200, 157, 60, 0.15);
-    border: 1px solid rgba(200, 157, 60, 0.4);
-    padding: 5px 12px;
-    border-radius: 999px;
-    white-space: nowrap;
   }
   h1, h2, h3 {
     font-family: "Cinzel", Georgia, serif;
     color: var(--obsidian);
-    line-height: 1.16;
+    line-height: 1.12;
   }
-  h1 { font-size: clamp(32px, 3.6vw, 52px); font-weight: 800; }
-  h2 { font-size: clamp(20px, 2.15vw, 31px); font-weight: 700; }
-  h3 { font-size: clamp(13px, 1.15vw, 16px); font-weight: 700; }
-  .sub {
-    font-size: clamp(13px, 1.1vw, 16px);
-    color: var(--stone);
-    line-height: 1.45;
+  h1 { font-size: clamp(38px, 4.4vw, 60px); font-weight: 800; }
+  h2 { font-size: clamp(24px, 2.6vw, 38px); font-weight: 700; }
+  h3 { font-size: clamp(15px, 1.35vw, 20px); font-weight: 700; }
+  .lead { font-size: clamp(15px, 1.3vw, 19px); color: var(--stone); line-height: 1.4; }
+  .body { font-size: clamp(13px, 1.05vw, 15.5px); color: #2B2824; line-height: 1.4; }
+  .big-stat {
+    font-family: "Cinzel", Georgia, serif;
+    font-size: clamp(34px, 3.6vw, 52px);
+    font-weight: 800;
+    color: var(--teal);
+    line-height: 1;
   }
-  .body-sm {
-    font-size: clamp(11.5px, 0.96vw, 13.8px);
-    color: #2B2824;
-    line-height: 1.42;
-  }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .big-stat.gold { color: var(--gold-deep); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: stretch; }
   .card {
     background: #FFFFFF;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
+    border-radius: 14px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    justify-content: center;
+    gap: 8px;
   }
-  .card-teal {
-    background: var(--teal-soft);
-    border: 1px solid rgba(15, 92, 97, 0.25);
+  .card-teal { background: var(--teal-soft); border-color: rgba(15, 92, 97, 0.25); }
+  .card-gold { background: #FBF4E2; border-color: rgba(200, 157, 60, 0.45); }
+  .card-dark { background: var(--obsidian); color: #FAF8F4; border-color: var(--obsidian); }
+  .card-dark h3, .card-dark .body { color: #F5F2EB; }
+  .pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(15, 92, 97, 0.1);
+    color: var(--teal);
   }
-  .card-gold {
-    background: #FBF4E2;
-    border: 1px solid rgba(200, 157, 60, 0.45);
-  }
-  .card-dark {
+  .pill-gold { background: rgba(200, 157, 60, 0.18); color: var(--gold-deep); }
+  .pill-dark { background: var(--obsidian); color: #F0CF7B; }
+  .photo-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 240px;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
     background: var(--obsidian);
-    color: #FFFFFF;
-    border-color: var(--obsidian);
   }
-  .card-dark h3, .card-dark .body-sm { color: #F5F2EB; }
-  .badge-num {
+  .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-caption {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 12px 16px;
+    background: linear-gradient(transparent, rgba(16, 14, 11, 0.88));
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .step-num {
+    width: 34px; height: 34px;
+    border-radius: 999px;
+    background: var(--obsidian);
+    color: #F0CF7B;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    background: var(--teal);
-    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .arrow-flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .arrow-sep {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--gold-deep);
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     font-size: 12px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .gold-num { background: var(--gold); color: var(--obsidian); }
-  .callout {
-    background: var(--obsidian);
-    color: #FAF8F4;
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: clamp(11px, 0.92vw, 13px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .callout strong { color: #F0CF7B; }
-  .slide-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
     color: var(--stone);
     border-top: 1px solid var(--border);
     padding-top: 10px;
   }
-  .list-tight {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .list-tight li {
-    position: relative;
-    padding-left: 14px;
-    font-size: clamp(11px, 0.92vw, 13.2px);
-    line-height: 1.38;
-  }
-  .list-tight li::before {
-    content: "✦";
-    position: absolute;
-    left: 0;
-    color: var(--gold-deep);
-    font-size: 9px;
-    top: 2px;
-  }
-  .hero-split {
-    display: grid;
-    grid-template-columns: 1.25fr 0.95fr;
-    gap: 28px;
-    align-items: center;
-    flex: 1;
-  }
-  .papyrus-card {
-    background: linear-gradient(155deg, #F5E6C4 0%, #E7CCA0 55%, #D9B374 100%);
-    border: 2px solid #9A7228;
-    border-radius: 14px;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 18px 36px rgba(72, 44, 10, 0.22);
-    color: #211307;
-  }
-  .glyph-hero {
-    font-size: clamp(44px, 5vw, 68px);
-    line-height: 1;
-    color: var(--teal);
-  }
-  .cartouche-pill {
-    display: inline-block;
-    border: 2.5px solid #7C5214;
-    border-radius: 999px;
-    padding: 6px 20px;
-    background: rgba(255, 249, 232, 0.72);
-    font-size: 20px;
-    letter-spacing: 0.2em;
-    margin: 8px 0;
-  }
   .controls {
     position: fixed;
-    bottom: 14px;
-    left: 50%;
+    bottom: 14px; left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: rgba(23, 23, 23, 0.92);
+    gap: 12px;
+    background: rgba(23, 23, 23, 0.94);
     color: #FAF8F4;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
     font-size: 12px;
     z-index: 50;
   }
   .controls button {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--teal);
     color: #FFFFFF;
     border: none;
     border-radius: 999px;
-    padding: 6px 12px;
+    padding: 6px 14px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
   }
-  .controls button:hover { background: var(--teal); }
-  .kpi-val {
-    font-family: "Cinzel", Georgia, serif;
-    font-size: clamp(18px, 1.7vw, 24px);
-    font-weight: 800;
-    color: var(--teal);
-  }
-  .factor-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-  }
-  .factor-grid .wide { grid-column: span 2; }
-  @page {
-    size: 13.333in 7.5in;
-    margin: 0;
-  }
+  @page { size: 13.333in 7.5in; margin: 0; }
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    html, body { height: auto; overflow: visible; background: #FAF8F4; }
+    html, body { background: var(--alabaster); }
     .controls { display: none !important; }
-    .deck-shell { display: block; padding: 0; gap: 0; }
+    .deck-shell { padding: 0; }
     .stage { width: 100%; gap: 0; }
     .slide {
-      width: 13.333in;
-      height: 7.5in;
-      min-height: 0;
-      border-radius: 0;
-      box-shadow: none;
-      page-break-after: always;
-      break-after: page;
+      width: 13.333in; height: 7.5in; min-height: 0;
+      border-radius: 0; box-shadow: none;
+      page-break-after: always; break-after: page;
     }
-    .slide:last-child {
-      page-break-after: auto;
-      break-after: auto;
-    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
   }
 </style>
 </head>
 <body>
 <div class="deck-shell">
-  <div class="stage" id="stage">
+<div class="stage">
 
-    <!-- SLIDE 1: COVER -->
-    <section class="slide active">
-      <div class="top-frieze"></div>
-      <div class="hero-split">
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <p class="eyebrow">GEM Hackathon · Fourth Edition · Your GEM, Your Way</p>
-          <h1>SESH <span style="color:var(--teal);">(𓏞)</span> &amp; BARDY</h1>
-          <p style="font-family:'Cinzel',serif; font-size:clamp(15px,1.4vw,20px); color:var(--gold-deep); font-weight:700;">
-            Plan the Journey. Personalize the Experience. Unlock the GEM.
-          </p>
-          <p class="sub">
-            <strong>“Sesh” (𓏞)</strong> is Ancient Egyptian for <em>Royal Scribe</em> — your personal museum companion connecting Ancient Egypt to <strong>your culture, career &amp; hobbies</strong> from hotel to Gate 2 and back, forging <strong>BARDY</strong>: a 1-of-1 papyrus keepsake &amp; custom cartouche jewelry you take home when you finish.
-          </p>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
-            <span class="rubric-pill">Zero-AI &lt;5 ms Offline Engine</span>
-            <span class="rubric-pill">UWB + HERE Step-Free Routing</span>
-            <span class="rubric-pill">Self-Funding Gate 2 Keepsakes</span>
-          </div>
-        </div>
-        <div class="papyrus-card">
-          <div class="glyph-hero">𓏞</div>
-          <p style="font-size:11px; letter-spacing:0.18em; text-transform:uppercase; font-weight:700; color:#6D4912; margin-top:4px;">
-            Forged at Exit · Gate 2 El-Qaramous Papyrus
-          </p>
-          <div class="cartouche-pill">𓋴 𓄿 𓂋 𓄿 𓉔</div>
-          <h3 style="font-size:18px; margin-bottom:4px;">BARDY · MY GEM WRAPPED</h3>
-          <p class="body-sm" style="color:#3B250C;">
-            Personal Hieroglyphic Cartouche · Walked Nile Trail · King Selfie · Hands-On Marks · Custom Cartouche Jewelry
-          </p>
-        </div>
-      </div>
-      <div class="slide-foot">
-        <span><strong>Team HACK 723</strong> · Grand Egyptian Museum Hackathon (4th Edition)</span>
-        <span>01 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 2: PROBLEM & VISITOR INSIGHT -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">02 · Problem &amp; Visitor Insight</p>
-          <h2>GEM Is 500,000 m² of Wonder — Yet Visitors Feel Overwhelmed Before They Even Enter</h2>
-        </div>
-        <span class="rubric-pill">Problem Understanding · 15%</span>
-      </div>
-
-      <div class="grid-3">
-        <div class="card">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="badge-num">1</span>
-            <h3>Before Gate 2</h3>
-          </div>
-          <ul class="list-tight">
-            <li>50+ fake ticket clone websites confuse international arrivals.</li>
-            <li>Uber wrong-gate drops &amp; parking confusion (Gate 2 vs Gates 3–6).</li>
-            <li>Expectation mismatch: Royal Mummies live at NMEC; Pyramids need a separate ticket.</li>
-          </ul>
-        </div>
-        <div class="card card-teal">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="badge-num">2</span>
-            <h3>Inside GEM</h3>
-          </div>
-          <ul class="list-tight">
-            <li>35,000/day crush in Tutankhamun while 4 Recessed Cave Galleries &amp; Khufu Boat #2 sit quiet.</li>
-            <li>Generic labels never connect Ancient Egypt to who you are.</li>
-            <li>GPS dies indoors, Bluetooth bounces off granite; families argue &amp; seniors tire fast.</li>
-          </ul>
-        </div>
-        <div class="card card-gold">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="badge-num gold-num">3</span>
-            <h3>After Exit</h3>
-          </div>
-          <ul class="list-tight">
-            <li>Generic phone photos with zero personal takeaway.</li>
-            <li>No onward guidance to Giza, NMEC, Saqqara, or Khan el-Khalili.</li>
-            <li>Zero hook to return for Visit #2 during GEM's summer dip.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout">
-        <span><strong>Solved For:</strong> International tourists · multi-gen families · seniors &amp; wheelchair users · blind/deaf/low-sensory · locals · zero-phone <em>Rehla</em> school trips.</span>
-        <span><strong>All 9 Official Visitor Questions Answered</strong></span>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>02 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 3: CONCEPTUAL CLARITY -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">03 · Conceptual Clarity</p>
-          <h2>Beyond a Map: 5 Breakthroughs No Other Museum App Combines</h2>
-        </div>
-        <span class="rubric-pill">Innovation &amp; Creativity · 20%</span>
-      </div>
-
-      <div class="grid-5" style="flex:1; align-items:stretch; margin:12px 0;">
-        <div class="card card-teal">
-          <span class="badge-num">1</span>
-          <h3>Culture, Career &amp; Hobby Bridges</h3>
-          <p class="body-sm">24D Zero-AI engine (&lt;5 ms offline, $0 LLM cost) links Kyoto <em>Kigumi</em> joinery to Khufu's cedar boat or acoustic design to Hathor's sistrum.</p>
-        </div>
-        <div class="card">
-          <span class="badge-num">2</span>
-          <h3>UWB Photo Compass</h3>
-          <p class="body-sm">AirTag-style centimeter arrow (38m → Arrived!) with real circular hall photo pins + Eye-Level Photo fallback.</p>
-        </div>
-        <div class="card">
-          <span class="badge-num">3</span>
-          <h3>7 Hands-On Stations</h3>
-          <p class="body-sm">Polish replica granite, brush conservation sand, lock Khufu's nail-free cedar joint, take a Flash-Free Tut pledge (FAQ-006).</p>
-        </div>
-        <div class="card">
-          <span class="badge-num">4</span>
-          <h3>Assigned King Selfie Hunt</h3>
-          <p class="body-sm">Every visitor gets a real photo-permitted GEM monarch (iconic &amp; niche kings) — zero arguing, 100% on-device privacy.</p>
-        </div>
-        <div class="card card-gold">
-          <span class="badge-num gold-num">5</span>
-          <h3>BARDY + Cartouche Jewelry</h3>
-          <p class="body-sm">Delivered when your walk ends: comparative <em>My GEM Wrapped</em>, genuine papyrus print &amp; engraved Cartouche Necklace/Cuff at Gate 2.</p>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>03 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 4: END-TO-END VISITOR JOURNEY -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">04 · User Experience &amp; Journey</p>
-          <h2>One Seamless Flow From Hotel to Gate 2 — And Onward Across Egypt</h2>
-        </div>
-        <span class="rubric-pill">UX &amp; Personalization · 20%</span>
-      </div>
-
-      <div class="grid-3">
-        <div class="card">
-          <p class="eyebrow" style="margin:0;">1 · BEFORE (Hotel → Gate 2)</p>
-          <p class="body-sm">Verified <strong>tickets.gem.eg</strong> Gate 2 QR pass · Advance Arrival <strong>&amp; Return Uber</strong> scheduled right from signup · 10-sec personal profile · 1-tap offline pre-pack.</p>
-        </div>
-        <div class="card card-teal">
-          <p class="eyebrow" style="margin:0;">2 · DURING (Inside GEM)</p>
-          <p class="body-sm">Live UWB photo compass (HERE step-free routing) · Personal hall story + offline neural voice · 1-tap pivots (<em>Hungry, Tired, Crowded, Short on Time</em>) · Hands-on stations &amp; King selfie.</p>
-        </div>
-        <div class="card card-gold">
-          <p class="eyebrow" style="margin:0;">3 · AFTER (Gate 2 → Egypt)</p>
-          <p class="body-sm">Receive 1-of-1 <strong>BARDY</strong> (comparative GEM Wrapped + painted scroll) · Optional Gate 2 papyrus &amp; cartouche jewelry · Next-in-Egypt suggestions + 1-tap onward Uber.</p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card card-dark">
-          <h3>Scenario A · Kenji (34, Kyoto Architect) + Mom Fumiko (67, Step-Free · 150m)</h3>
-          <p class="body-sm">Glass-lift step-free route bridging Japanese <em>Kigumi</em> joinery to Khufu's nail-free cedar boat &amp; Shinto acoustics to Cave Gallery 3 — zero stairs, shaded rest break included.</p>
-        </div>
-        <div class="card card-dark">
-          <h3>Scenario B · Cairo Family of 4 (History, Photography &amp; Food · Full Day)</h3>
-          <p class="body-sm">4 assigned photo-permitted Kings to hunt, hands-on granite &amp; sand stations, shaded <em>Zooba</em> break, and a discounted Gate 2 family keepsake bundle at exit.</p>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>04 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 5: FAMILY & ACCESSIBILITY -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">05 · Family Bonding &amp; Accessibility</p>
-          <h2>Built to Bond Families — And Leave Zero Visitors Behind</h2>
-        </div>
-        <span class="rubric-pill">UX 20% + Accessibility 5%</span>
-      </div>
-
-      <div class="grid-2" style="flex:1; margin:10px 0;">
-        <div class="card card-gold">
-          <h3>How SESH Elevates Families</h3>
-          <ul class="list-tight">
-            <li><strong>Zero-Arguing Games:</strong> Objective <em>Closer Guess</em> accuracy + <strong>Assigned King Selfie Hunt</strong> strictly in FAQ-006 photo-permitted halls.</li>
-            <li><strong>Eyes-Up Tactile Bonding:</strong> Kids, parents &amp; grandparents polish replica granite, brush conservation sand &amp; lock Khufu's cedar joint together.</li>
-            <li><strong>Instant Fatigue Rescue:</strong> 1 tap on <em>Hungry / Tired</em> routes via Glass Lift to Zooba, 30 North, or Temple Gardens in 4 minutes.</li>
-          </ul>
-        </div>
-        <div class="card card-teal">
-          <h3>100% Accessibility &amp; Inclusivity Parity</h3>
-          <ul class="list-tight">
-            <li><strong>Step-Free Lifts:</strong> Hard mathematical stair barrier (<em>M = ∞</em>) guarantees elevator-only routing.</li>
-            <li><strong>Sensory &amp; Vision/Hearing:</strong> Offline Neural Audio + tactile stations, captions, Low-Sensory (&lt;60% crowd cap), and Large Text (Aa+) with full EN/AR RTL.</li>
-            <li><strong>Zero-Phone Parity:</strong> Gate 2 printed accordion card with Braille corner notches for <em>Rehla</em> school buses &amp; seniors.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>05 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 6: PERSONALIZATION & DYNAMIC ADAPTATION -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">06 · Deep Personalization &amp; Dynamic Adaptation</p>
-          <h2>Connecting Ancient Egypt to Your Culture, Career &amp; Hobbies — Live in &lt;5 ms</h2>
-        </div>
-        <span class="rubric-pill">Personalization · 7 Factors</span>
-      </div>
-
-      <div class="factor-grid">
-        <div class="card"><h3>1. Time Available</h3><p class="body-sm">Hard orienteering budget synced with your Gate 2 Return Uber.</p></div>
-        <div class="card wide card-teal"><h3>2. Culture, Career &amp; Hobbies (24D IDF Bridge)</h3><p class="body-sm">Links nationality, profession &amp; hobbies to verified GEM artifacts across all 18 halls with varied, non-repetitive storytelling.</p></div>
-        <div class="card"><h3>3. Age</h3><p class="body-sm">Adapts pace, Children's Museum &amp; story tone.</p></div>
-        <div class="card"><h3>4. Group Type</h3><p class="body-sm">Solo personal mode default; 1-tap multi-player crew expansion.</p></div>
-        <div class="card"><h3>5. Accessibility</h3><p class="body-sm">Step-free lifts, audio, captions &amp; low-sensory caps.</p></div>
-        <div class="card"><h3>6. Previous Visits</h3><p class="body-sm">Visit #2 auto-skips seen halls to unlock Caves &amp; Boat #2.</p></div>
-        <div class="card"><h3>7. Preferred Experiences</h3><p class="body-sm">Balances Awe, Calm, Dining, HoloLens &amp; Stations.</p></div>
-      </div>
-
-      <div class="callout">
-        <span><strong>Live Mid-Visit Adaptation (&lt;5 ms):</strong> Tap <em>Not for me</em> → online Rocchio math re-ranks upcoming halls · Tap <em>Hungry / Tired / Crowded / Short on Time</em> → step-free Dijkstra injects nearest relief node immediately.</span>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>06 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 7: TECHNOLOGY & INTEGRATION -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">07 · Technology &amp; GEM Ecosystem Integration</p>
-          <h2>Zero-AI Math + Centimeter-Accurate UWB + HERE Indoor Routing</h2>
-        </div>
-        <span class="rubric-pill">Technical 15% + Alignment 10%</span>
-      </div>
-
-      <div class="grid-2" style="flex:1; margin:10px 0;">
-        <div class="card">
-          <h3>1. 24D Deterministic Math Engine (&lt;5 ms Offline)</h3>
-          <p class="body-sm">Feasibility Filter → IDF-Weighted Cosine → Bilinear Cross-Trait Synergy → MMR Scenic Orienteering → Online Rocchio. Runs 100% locally at <strong>$0 variable AI cost</strong>.</p>
-        </div>
-        <div class="card card-teal">
-          <h3>2. UWB Photo Compass + HERE Indoor Routing</h3>
-          <p class="body-sm">~24 ceiling UWB anchors (&lt;$2,500 museum-wide, 10–30 cm accuracy, floor up/down) + <strong>HERE Technologies</strong> step-free Dijkstra auto-recalculation + Eye-Level Photo fallback.</p>
-        </div>
-        <div class="card">
-          <h3>3. GEM &amp; Mobility Ecosystem Hooks</h3>
-          <p class="body-sm">Ready to plug into <strong>tickets.gem.eg</strong>, HERE Indoor SDK, Legacy / Vodafone Egypt Wi-Fi portal, and <strong>Uber/Careem</strong> advance scheduling at Gate 2 Remayah Sq.</p>
-        </div>
-        <div class="card card-gold">
-          <h3>4. Privacy &amp; Conservation First</h3>
-          <p class="body-sm"><strong>Egypt PDPL (Law 151/2020)</strong> compliant: RAM-only sync, selfies stay strictly on-device, local UWB ranging = zero tracking · Strict <strong>FAQ-006</strong> no-photo protection in Tutankhamun.</p>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>07 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 8: BARDY WRAPPED & JEWELRY -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">08 · The Exit Payoff (Unlocked When Your Walk Ends)</p>
-          <h2>BARDY: A 1-of-1 Keepsake That Proves You Lived GEM — Not Just Walked It</h2>
-        </div>
-        <span class="rubric-pill">Innovation 20% + Commercial</span>
-      </div>
-
-      <div class="grid-2" style="flex:1; margin:10px 0;">
-        <div class="papyrus-card" style="text-align:left; display:flex; flex-direction:column; justify-content:center; gap:10px;">
-          <p style="font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#6D4912;">Hand-Painted El-Qaramous Papyrus · Delivered at Exit</p>
-          <h3 style="font-size:18px;">“SARAH · Royal Architect of Khufu's Solar Ship”</h3>
-          <p class="body-sm"><strong>Comparative Wrapped Stats:</strong> Walked further than 82% of GEM visitors · Top 12% explorers · Only 9% share your path.</p>
-          <p class="body-sm"><strong>Proud Hands-On Marks Only:</strong> Celebrates only stations you actually completed (never missed ones) + embedded King Selfie + Kindred Pharaoh cipher.</p>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px; justify-content:center;">
-          <div class="card">
-            <h3>1. Free Digital BARDY (My GEM Wrapped)</h3>
-            <p class="body-sm">Viral social share + comparative visitor stats + Visit #2 unlock + next-in-Egypt Uber planner.</p>
-          </div>
-          <div class="card card-teal">
-            <h3>2. Genuine Papyrus Print (220 EGP)</h3>
-            <p class="body-sm">El-Qaramous papyrus with gold scroll rollers printed on demand at Gate 2 in under 60 seconds.</p>
-          </div>
-          <div class="card card-gold">
-            <h3>3. Engraved Cartouche Jewelry &amp; 25%-Off Bundle</h3>
-            <p class="body-sm"><strong>Everyday Silver/Brass (390–450 EGP)</strong>, <strong>18k Gold &amp; Lapis (1,450–1,850 EGP)</strong>, or <strong>Complete Gate 2 Bundle (890 / 2,650 EGP)</strong>.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>08 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 9: BUILT TODAY VS CONCEPTUAL -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">09 · Prototype Demonstration</p>
-          <h2>Working Offline Bilingual Prototype — Ready to Test Right Now</h2>
-        </div>
-        <span class="rubric-pill">Prototype Demo · 5%</span>
-      </div>
-
-      <div class="grid-2" style="flex:1; margin:10px 0;">
-        <div class="card card-teal">
-          <h3>BUILT &amp; VERIFIED LIVE TODAY (wafflic/maak-gem)</h3>
-          <ul class="list-tight">
-            <li>Offline EN/AR RTL Next.js PWA + Service Worker across all 5 routes.</li>
-            <li>24D Zero-AI Matching Engine + varied Cross-Cultural Hall Bridges (18/18 unique zone photos) + Online Rocchio + Fastest-Next-Stop relief.</li>
-            <li>HERE-compatible 18-node step-free Dijkstra router + UWB Photo Compass.</li>
-            <li>7 hands-on stations + 10 photo-permitted GEM Kings + offline Neural Voice.</li>
-            <li>Hand-painted BARDY scroll + Comparative Wrapped + Engraved Jewelry tiers + Advance Uber &amp; Next-in-Egypt planner.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>CONCEPTUAL MUSEUM ROLLOUT (POST-HACKATHON)</h3>
-          <ul class="list-tight">
-            <li>~24 physical UWB ceiling anchors (&lt;$2,500) + native iOS U1 / Android UWB wrapper.</li>
-            <li>7 conservation-safe replica hands-on stations (~$12,000 pilot).</li>
-            <li>Production API hookups to <strong>tickets.gem.eg</strong>, Legacy POS, and Gate 2 papyrus &amp; jewelry counter.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>09 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 10: FEASIBILITY, SCALABILITY & BUSINESS CASE -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div class="slide-head">
-        <div>
-          <p class="eyebrow">10 · Feasibility, Scalability &amp; Business Case</p>
-          <h2>Zero Hardware R&amp;D Risk — Self-Funding From Day One</h2>
-        </div>
-        <span class="rubric-pill">Feasibility &amp; Scalability · 10%</span>
-      </div>
-
-      <div class="grid-2" style="flex:1; margin:10px 0;">
-        <div class="card">
-          <h3>Immediately Feasible &amp; Scalable</h3>
-          <ul class="list-tight">
-            <li><strong>Zero Printer R&amp;D:</strong> Archival wide-format printers already print on genuine El-Qaramous papyrus in &lt;60s.</li>
-            <li><strong>Turnkey Jewelry Supply:</strong> Local Egyptian jewelers &amp; GEM retail partners already craft custom cartouches.</li>
-            <li><strong>$0 Variable AI Cost:</strong> Scales from 7k summer days to 35k+ peaks; new galleries &amp; HoloLens shows deploy via JSON.</li>
-            <li><strong>Low Pilot CapEx:</strong> &lt;$2,500 UWB anchors + ~$12,000 replica stations.</li>
-          </ul>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px; justify-content:center;">
-          <div class="card card-gold">
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <h3>1. Printed BARDY Papyrus (220 EGP)</h3>
-              <span class="kpi-val">35–60M EGP/yr</span>
-            </div>
-            <p class="body-sm">~75% margin at 5–8% conversion across 5M annual GEM visitors.</p>
-          </div>
-          <div class="card card-teal">
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <h3>2. Cartouche Jewelry &amp; Bundles</h3>
-              <span class="kpi-val">40–100M+ EGP/yr</span>
-            </div>
-            <p class="body-sm">55–65% margin across Everyday (390–890 EGP) &amp; 18k Gold (1,450–2,650 EGP) tiers.</p>
-          </div>
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <h3>3. Gate 2 Mobility &amp; Visit #2 Lift</h3>
-              <span class="kpi-val">15–20M EGP/yr</span>
-            </div>
-            <p class="body-sm">Official Uber/Careem Gate 2 curb partnership + Visit #2 summer demand lift.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="slide-foot">
-        <span>SESH (𓏞) &amp; BARDY · Team HACK 723</span>
-        <span>10 / 11</span>
-      </div>
-    </section>
-
-    <!-- SLIDE 11: CLOSING -->
-    <section class="slide">
-      <div class="top-frieze"></div>
-      <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:20px;">
-        <div class="glyph-hero">𓏞</div>
-        <h2 style="max-width:780px; font-size:clamp(24px,2.7vw,38px);">
-          5 Million Visitors Walk the Same Stone Halls.<br />No Two Leave With the Same Story.
-        </h2>
-        <div class="grid-3" style="width:100%; max-width:920px; text-align:left;">
-          <div class="card card-teal">
-            <h3>SESH (𓏞)</h3>
-            <p class="body-sm">Connects Ancient Egypt to <em>your</em> culture, career &amp; hobbies, guiding every step effortlessly.</p>
-          </div>
-          <div class="card card-gold">
-            <h3>BARDY + Cartouche</h3>
-            <p class="body-sm">Delivered at exit — turns your deeds, King Selfie &amp; name into a 1-of-1 piece of Egypt.</p>
-          </div>
-          <div class="card">
-            <h3>Self-Funding &amp; Zero-AI</h3>
-            <p class="body-sm">Ready to pilot with Legacy, Vodafone &amp; HERE Technologies tomorrow.</p>
-          </div>
-        </div>
-        <p style="font-family:'Cinzel',serif; font-size:clamp(15px,1.4vw,20px); font-weight:700; color:var(--teal); margin-top:4px;">
-          Plan the Journey. Personalize the Experience. Unlock the GEM.
+  <!-- SLIDE 1: COVER -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div class="grid-2" style="flex:1; align-items:center;">
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <p class="eyebrow">GEM Hackathon · 4th Edition · Team HACK 723</p>
+        <h1>SESH <span style="color:var(--teal);">(𓏞)</span><br />&amp; BARDY</h1>
+        <p style="font-family:'Cinzel',serif; font-size:20px; font-weight:700; color:var(--gold-deep);">
+          Your Personal Royal Scribe at GEM.
+        </p>
+        <p class="lead">
+          Connects Ancient Egypt to <strong>who you are</strong> — from hotel to Gate 2 and back — forging your 1-of-1 <strong>BARDY</strong> keepsake at exit.
         </p>
       </div>
-      <div class="slide-foot">
-        <span><strong>Team HACK 723</strong> · Live Prototype Demo + Q&amp;A</span>
-        <span>11 / 11</span>
+      <div class="photo-frame" style="height:380px;">
+        <img src="/images/staircase.jpg" alt="Grand Egyptian Museum Grand Staircase" />
+        <div class="photo-caption">𓏞 SESH Guides Your Walk · BARDY Immortalizes It at Exit</div>
       </div>
-    </section>
+    </div>
+    <div class="foot"><span>SESH (𓏞) &amp; BARDY · Team HACK 723</span><span>01 / 11</span></div>
+  </section>
 
-  </div>
+  <!-- SLIDE 2: THE PROBLEM IN 3 NUMBERS -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">The Problem</p>
+      <h2>500,000 m² of Wonder. Zero Personal Guidance.</h2>
+    </div>
+    <div class="grid-3" style="flex:1; margin:18px 0;">
+      <div class="card">
+        <div class="big-stat">50+</div>
+        <h3>Fake Ticket Sites</h3>
+        <p class="body">Wrong-gate Uber drops &amp; confusion before entering Gate 2.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="big-stat">35,000</div>
+        <h3>Daily Crush in 1 Hall</h3>
+        <p class="body">GPS dies indoors. Hidden gems sit empty. Generic labels bore visitors.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="big-stat gold">0</div>
+        <h3>Personal Takeaway</h3>
+        <p class="body">Generic phone photos. No reason to return for Visit #2.</p>
+      </div>
+    </div>
+    <div class="foot"><span>Problem Understanding · 15%</span><span>02 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 3: THE WHOLE JOURNEY AT A GLANCE (4 STEPS) -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">How It Works · Step by Step</p>
+      <h2>Four Effortless Steps — Hotel to Gate 2 and Back</h2>
+    </div>
+    <div class="arrow-flow" style="flex:1; margin:20px 0;">
+      <div class="card">
+        <span class="step-num">1</span>
+        <h3>Sign Up</h3>
+        <p class="body">10-sec profile + Gate 2 QR pass + Return Uber scheduled upfront.</p>
+      </div>
+      <div class="arrow-sep">→</div>
+      <div class="card card-teal">
+        <span class="step-num">2</span>
+        <h3>Personal Match</h3>
+        <p class="body">24D math (&lt;5 ms offline) maps Egypt to your culture, career &amp; time.</p>
+      </div>
+      <div class="arrow-sep">→</div>
+      <div class="card">
+        <span class="step-num">3</span>
+        <h3>Walk &amp; Play</h3>
+        <p class="body">UWB Photo Compass, 7 hands-on stations, King Selfie &amp; 1-tap pivots.</p>
+      </div>
+      <div class="arrow-sep">→</div>
+      <div class="card card-gold">
+        <span class="step-num">4</span>
+        <h3>Receive BARDY</h3>
+        <p class="body">At exit: Comparative Wrapped, papyrus print, cartouche jewelry &amp; next Egypt stop.</p>
+      </div>
+    </div>
+    <div class="foot"><span>End-to-End Visitor Journey · 20%</span><span>03 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 4: STEP 1 — BEFORE YOU ARRIVE -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">Step 1 · Before You Arrive</p>
+      <h2>Ticket, Route &amp; Return Uber Ready Before You Leave Your Hotel</h2>
+    </div>
+    <div class="grid-3" style="flex:1; margin:18px 0;">
+      <div class="card card-teal">
+        <span class="pill">Gate 2 Fast-Track</span>
+        <h3>Verified QR Pass</h3>
+        <p class="body">Official <strong>tickets.gem.eg</strong> pricing + Gate 2 drop-off clarity (zero fake clones).</p>
+      </div>
+      <div class="card">
+        <span class="pill pill-gold">Scheduled Upfront</span>
+        <h3>Arrival &amp; Return Uber</h3>
+        <p class="body">Book both rides at signup — Return Uber auto-times to your exit.</p>
+      </div>
+      <div class="card card-dark">
+        <span class="pill pill-dark">100% Offline PWA</span>
+        <h3>Works Inside Granite</h3>
+        <p class="body">1-tap pre-pack downloads all 18 photos, maps &amp; math locally.</p>
+      </div>
+    </div>
+    <div class="foot"><span>Step 1 · Pre-Visit Clarity</span><span>04 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 5: STEP 2 — PERSONALIZED TO WHO YOU ARE -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div class="grid-2" style="flex:1; align-items:center;">
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <p class="eyebrow">Step 2 · 24D Zero-AI Matching (&lt;5 ms)</p>
+        <h2>Ancient Egypt Connected to <em>Your</em> World</h2>
+        <div class="card card-teal">
+          <h3>Example: Kyoto Architect → Khufu's Boat</h3>
+          <p class="body">“1,224 cedar planks locked with zero nails — Egypt's 4,500-year-old twin of Japanese <em>Kigumi</em> joinery.”</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <span class="pill">Time</span>
+          <span class="pill">Culture</span>
+          <span class="pill">Career</span>
+          <span class="pill">Hobby</span>
+          <span class="pill">Age</span>
+          <span class="pill">Group</span>
+          <span class="pill pill-gold">Accessibility</span>
+        </div>
+      </div>
+      <div class="photo-frame" style="height:380px;">
+        <img src="/images/khufu_boat.jpg" alt="Khufu Solar Boat" />
+        <div class="photo-caption">Every hall links directly to your culture, career &amp; hobbies</div>
+      </div>
+    </div>
+    <div class="foot"><span>Personalization · All 7 Factors · 20%</span><span>05 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 6: STEP 3 — WALK WITH UWB COMPASS & 1-TAP PIVOTS -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">Step 3 · Inside GEM</p>
+      <h2>Never Ask “Where Do I Go Next?” — And Adapt in One Tap</h2>
+    </div>
+    <div class="grid-2" style="flex:1; margin:16px 0;">
+      <div class="card card-dark" style="align-items:center; text-align:center; gap:14px;">
+        <div style="width:120px; height:120px; border-radius:999px; border:3px solid #C89D3C; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(15,92,97,0.28);">
+          <span style="font-size:34px; color:#F0CF7B;">▲</span>
+          <span style="font-family:monospace; font-size:18px; font-weight:800;">38m</span>
+        </div>
+        <h3>AirTag-Style UWB Photo Compass</h3>
+        <p class="body">10–30 cm accuracy · Real circular hall photos · HERE step-free lift routing.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px; justify-content:center;">
+        <div class="card card-teal">
+          <h3>Instant Mid-Visit Pivots (&lt;5 ms)</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
+            <span class="pill pill-dark">☕ Hungry</span>
+            <span class="pill pill-dark">🪑 Tired</span>
+            <span class="pill pill-dark">🌊 Crowded</span>
+            <span class="pill pill-dark">⏱ Short on Time</span>
+          </div>
+          <p class="body" style="margin-top:6px;">Routes to nearest seating, dining, or quiet hall via Glass Lift in 4 min.</p>
+        </div>
+        <div class="card card-gold">
+          <h3>Live Like / Dislike Learning</h3>
+          <p class="body">Tap <strong>Not for me</strong> → Online Rocchio math swaps upcoming halls live.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>HERE Indoor Routing + UWB + Accessibility</span><span>06 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 7: STEP 4 — HANDS-ON STATIONS & KING SELFIE -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div class="grid-2" style="flex:1; align-items:center;">
+      <div class="photo-frame" style="height:380px;">
+        <img src="/images/ramesses.jpg" alt="Ramesses II Colossus" />
+        <div class="photo-caption">10 Real Photo-Permitted GEM Monarchs · 100% On-Device Privacy</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <p class="eyebrow">Step 4 · Eyes Up, Hands On</p>
+        <h2>Touch History &amp; Hunt Your Assigned King</h2>
+        <div class="card">
+          <h3>7 Replica Hands-On Stations</h3>
+          <p class="body">Polish granite · Brush conservation sand · Lock Khufu's cedar joint · Take a Flash-Free Tut pledge (FAQ-006).</p>
+        </div>
+        <div class="card card-gold">
+          <h3>Assigned King Selfie Hunt</h3>
+          <p class="body">Solo by default (1-tap add family). Zero arguing, strictly photo-permitted halls.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Family Bonding + Conservation-Safe Play</span><span>07 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 8: STEP 5 — EXIT PAYOFF: BARDY, JEWELRY & NEXT IN EGYPT -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">Step 5 · Unlocked When Your Walk Ends</p>
+      <h2>Take Home BARDY + Cartouche Jewelry — Then Explore Egypt Next</h2>
+    </div>
+    <div class="grid-3" style="flex:1; margin:16px 0;">
+      <div class="card card-gold" style="padding:0; overflow:hidden;">
+        <div style="height:170px; background:url('/images/papyrus_texture.jpg') center/cover; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px; text-align:center;">
+          <span style="font-size:20px; letter-spacing:0.2em; font-weight:800; color:#170D04; text-shadow:0 0 10px #FBF1D6;">𓋴 𓄿 𓂋 𓄿 𓉔</span>
+          <span style="font-family:'Cinzel',serif; font-weight:800; font-size:15px; color:#0F334A; text-shadow:0 0 10px #FBF1D6;">BARDY · 220 EGP</span>
+        </div>
+        <div style="padding:14px 16px;">
+          <h3>Hand-Painted Papyrus</h3>
+          <p class="body">Free Comparative Wrapped + 220 EGP genuine print at Gate 2.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:0; overflow:hidden;">
+        <img src="/images/merch-cartouche-necklace.jpg" alt="Cartouche Necklace" style="width:100%; height:170px; object-fit:cover;" />
+        <div style="padding:14px 16px;">
+          <h3>Cartouche Necklace &amp; Cuff</h3>
+          <p class="body">Everyday Silver/Brass (390–450 EGP), 18k Gold, or <strong>25%-Off Bundle</strong>.</p>
+        </div>
+      </div>
+      <div class="card card-teal" style="padding:0; overflow:hidden;">
+        <img src="/images/merch-cartouche-bracelet.jpg" alt="Cartouche Cuff" style="width:100%; height:170px; object-fit:cover;" />
+        <div style="padding:14px 16px;">
+          <h3>Next in Egypt + Uber</h3>
+          <p class="body">1-tap onward Uber from Gate 2 to Giza, NMEC, Saqqara, or Khan el-Khalili.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Innovation &amp; Commercial Payoff · 20%</span><span>08 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 9: BUILT TODAY VS ROLLOUT -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">Prototype Transparency</p>
+      <h2>What Runs Live Today vs. Post-Hackathon Rollout</h2>
+    </div>
+    <div class="grid-2" style="flex:1; margin:18px 0;">
+      <div class="card card-teal">
+        <span class="pill">Live Right Now</span>
+        <h3>Built &amp; Verified Prototype</h3>
+        <p class="body">✓ Offline EN/AR RTL PWA + Service Worker</p>
+        <p class="body">✓ 24D Zero-AI Matching + HERE Step-Free Dijkstra</p>
+        <p class="body">✓ UWB Photo Compass + 7 Stations + 10 Kings</p>
+        <p class="body">✓ Painted BARDY + Comparative Wrapped + Jewelry + Advance Uber</p>
+      </div>
+      <div class="card">
+        <span class="pill pill-gold">Post-Hackathon Pilot</span>
+        <h3>Physical Museum Rollout</h3>
+        <p class="body">→ ~24 ceiling UWB anchors (&lt;$2,500)</p>
+        <p class="body">→ 7 replica hands-on stations (~$12,000)</p>
+        <p class="body">→ Production APIs: tickets.gem.eg, Legacy POS &amp; Gate 2 print bar</p>
+      </div>
+    </div>
+    <div class="foot"><span>Technical Implementation &amp; Demo · 20%</span><span>09 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 10: SELF-FUNDING BUSINESS CASE -->
+  <section class="slide">
+    <div class="top-bar"></div>
+    <div>
+      <p class="eyebrow">Feasibility &amp; Revenue</p>
+      <h2>Zero Hardware R&amp;D. Self-Funding From Day One.</h2>
+    </div>
+    <div class="grid-3" style="flex:1; margin:18px 0;">
+      <div class="card card-gold">
+        <div class="big-stat gold">35–60M</div>
+        <h3>EGP/yr · BARDY Print</h3>
+        <p class="body">220 EGP genuine papyrus · ~75% margin · prints in &lt;60s.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="big-stat">40–100M+</div>
+        <h3>EGP/yr · Cartouche Jewelry</h3>
+        <p class="body">Everyday (390–890 EGP) + 18k Gold &amp; 25%-Off Gate 2 Bundles.</p>
+      </div>
+      <div class="card">
+        <div class="big-stat">15–20M</div>
+        <h3>EGP/yr · Mobility &amp; Visit #2</h3>
+        <p class="body">Gate 2 Uber curb partnership + Visit #2 summer lift.</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <span class="pill pill-dark">$0 Variable AI Cost</span>
+      <span class="pill">&lt;$15k Total Pilot CapEx</span>
+      <span class="pill pill-gold">Scales to New Galleries via JSON</span>
+    </div>
+    <div class="foot"><span>Feasibility &amp; Scalability · 10%</span><span>10 / 11</span></div>
+  </section>
+
+  <!-- SLIDE 11: CLOSING -->
+  <section class="slide" style="align-items:center; text-align:center;">
+    <div class="top-bar"></div>
+    <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; max-width:820px;">
+      <div style="font-size:64px; color:var(--teal); line-height:1;">𓏞</div>
+      <h2 style="font-size:clamp(28px,3.2vw,44px);">
+        5 Million Visitors Walk the Same Stone Halls.<br />No Two Leave With the Same Story.
+      </h2>
+      <p style="font-family:'Cinzel',serif; font-size:20px; font-weight:700; color:var(--gold-deep);">
+        Plan the Journey. Personalize the Experience. Unlock the GEM.
+      </p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+        <span class="pill pill-dark">SESH (𓏞) &amp; BARDY</span>
+        <span class="pill">Team HACK 723</span>
+        <span class="pill pill-gold">Live Demo Ready</span>
+      </div>
+    </div>
+    <div class="foot" style="width:100%;"><span>Team HACK 723 · Grand Egyptian Museum Hackathon</span><span>11 / 11</span></div>
+  </section>
+
+</div>
 </div>
 
 <div class="controls">
-  <span>SESH (𓏞) &amp; BARDY · 11 Slides</span>
+  <span>SESH (𓏞) &amp; BARDY · 11 Visual Slides</span>
   <button type="button" onclick="window.print()">Print / Save PDF</button>
 </div>
 </body>
