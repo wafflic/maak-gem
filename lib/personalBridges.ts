@@ -240,33 +240,75 @@ const CAREER_RESEARCH_CITATIONS: Record<CareerId, string[]> = {
   ],
 };
 
-const CULTURE_INTRO: Record<NationalityId, { en: string; ar: string }> = {
-  global: { en: "As an international visitor", ar: "كزائر دولي" },
-  egyptian: { en: "With your Egyptian heritage", ar: "بجذورك المصرية" },
-  chinese: { en: "From your Chinese cultural background", ar: "من خلفيتك الثقافية الصينية" },
-  japanese: { en: "From your Japanese cultural heritage", ar: "من تراثك الثقافي الياباني" },
-  european: { en: "From your European cultural background", ar: "من خلفيتك الثقافية الأوروبية" },
-  american: { en: "From an American cultural perspective", ar: "من منظورك الثقافي الأمريكي" },
-  arab_gulf: { en: "With your Arab and Gulf cultural heritage", ar: "بتراثك العربي والخليجي" },
+const CULTURE_LABEL: Record<NationalityId, { en: string; ar: string }> = {
+  global: { en: "international", ar: "دولية" },
+  egyptian: { en: "Egyptian", ar: "مصرية" },
+  chinese: { en: "Chinese", ar: "صينية" },
+  japanese: { en: "Japanese", ar: "يابانية" },
+  european: { en: "European", ar: "أوروبية" },
+  american: { en: "American", ar: "أمريكية" },
+  arab_gulf: { en: "Arab and Gulf", ar: "عربية وخليجية" },
 };
 
-const CAREER_INTRO: Record<CareerId, { en: string; ar: string } | null> = {
+const CAREER_LABEL: Record<
+  CareerId,
+  { roleEn: string; fieldEn: string; roleAr: string; fieldAr: string } | null
+> = {
   none: null,
-  engineer: { en: "as an engineer and architect", ar: "كمهندس ومعماري" },
-  doctor: { en: "as a doctor and healthcare professional", ar: "كطبيب ومتخصص في الرعاية الصحية" },
-  artist: { en: "as an artist and designer", ar: "كفنان ومصمم" },
-  educator: { en: "as an educator and historian", ar: "كمعلم ومؤرخ" },
-  business: { en: "as a business leader", ar: "كقائد أعمال" },
-  student: { en: "as a student", ar: "كطالب" },
+  engineer: {
+    roleEn: "an engineer",
+    fieldEn: "engineering and architecture",
+    roleAr: "مهندس",
+    fieldAr: "الهندسة والعمارة",
+  },
+  doctor: {
+    roleEn: "a doctor",
+    fieldEn: "medicine and healthcare",
+    roleAr: "طبيب",
+    fieldAr: "الطب والرعاية الصحية",
+  },
+  artist: {
+    roleEn: "an artist",
+    fieldEn: "art and design",
+    roleAr: "فنان",
+    fieldAr: "الفن والتصميم",
+  },
+  educator: {
+    roleEn: "an educator",
+    fieldEn: "history and teaching",
+    roleAr: "معلّم",
+    fieldAr: "التاريخ والتعليم",
+  },
+  business: {
+    roleEn: "a business leader",
+    fieldEn: "strategy and leadership",
+    roleAr: "قائد أعمال",
+    fieldAr: "الأعمال والإدارة",
+  },
+  student: {
+    roleEn: "a student",
+    fieldEn: "study and discovery",
+    roleAr: "طالب",
+    fieldAr: "الدراسة والاستكشاف",
+  },
 };
+
+function hashZoneIndex(zoneId: string, mod: number): number {
+  let h = 0;
+  for (let i = 0; i < zoneId.length; i++) {
+    h = (h * 31 + zoneId.charCodeAt(i)) >>> 0;
+  }
+  return h % mod;
+}
 
 function ensureExplicitCultureAndCareer(
+  zoneId: string,
   bridge: PersonalBridge,
   nationality: NationalityId,
   career: CareerId
 ): PersonalBridge {
-  const culture = CULTURE_INTRO[nationality];
-  const careerPhrase = CAREER_INTRO[career];
+  const culture = CULTURE_LABEL[nationality];
+  const careerInfo = CAREER_LABEL[career];
 
   const mentionsCultureEn =
     nationality === "global" ||
@@ -284,29 +326,51 @@ function ensureExplicitCultureAndCareer(
     (career === "business" && /business|leader|logistics|project|contract/i.test(bridge.text_en)) ||
     (career === "student" && /student|study|learn/i.test(bridge.text_en));
 
-  const leadPartsEn: string[] = [];
-  const leadPartsAr: string[] = [];
-  if (!mentionsCultureEn) {
-    leadPartsEn.push(culture.en);
-    leadPartsAr.push(culture.ar);
-  }
-  if (!mentionsCareerEn && careerPhrase) {
-    leadPartsEn.push(careerPhrase.en);
-    leadPartsAr.push(careerPhrase.ar);
-  }
-
   let combinedEn = bridge.text_en;
   let combinedAr = bridge.text_ar;
-  if (leadPartsEn.length > 0) {
-    const prefixEn =
-      leadPartsEn.length === 2
-        ? `${leadPartsEn[0]} and ${leadPartsEn[1]}, `
-        : `${leadPartsEn[0].charAt(0).toUpperCase()}${leadPartsEn[0].slice(1)}, `;
-    const bodyEn =
-      bridge.text_en.charAt(0).toLowerCase() + bridge.text_en.slice(1);
-    const prefixAr = `${leadPartsAr.join(" و")}، `;
-    combinedEn = `${prefixEn}${bodyEn}`;
-    combinedAr = `${prefixAr}${bridge.text_ar}`;
+
+  const needCulture = !mentionsCultureEn;
+  const needCareer = !mentionsCareerEn && careerInfo !== null;
+
+  if (needCulture || needCareer) {
+    const variant = hashZoneIndex(zoneId, 5);
+    const cEn = culture.en;
+    const cAr = culture.ar;
+
+    if (needCulture && needCareer && careerInfo) {
+      if (variant === 0) {
+        combinedEn = `${bridge.text_en} Seen through ${cEn} heritage and ${careerInfo.fieldEn}, every detail here lands differently.`;
+        combinedAr = `${bridge.text_ar} من زاوية ${cAr} وعين ${careerInfo.fieldAr}، ستلتقط هنا تفاصيل يفوّتها معظم الزوار.`;
+      } else if (variant === 1) {
+        combinedEn = `Pause for thirty seconds here: ${bridge.text_en} Bringing ${cEn} roots and ${careerInfo.roleEn}'s instincts makes the craftsmanship jump off the floor.`;
+        combinedAr = `توقّف لثلاثين ثانية هنا: ${bridge.text_ar} الجمع بين خلفية ${cAr} ونظرة ${careerInfo.roleAr} يكشف القصة المخفية.`;
+      } else if (variant === 2) {
+        combinedEn = `${bridge.text_en} That is why ${cEn} travelers in ${careerInfo.fieldEn} linger longest in this gallery.`;
+        combinedAr = `${bridge.text_ar} لهذا السبب يطيل الزوار ذوو الخلفية الـ${cAr} في مجال ${careerInfo.fieldAr} الوقوف في هذه القاعة.`;
+      } else if (variant === 3) {
+        combinedEn = `Look closely—${bridge.text_en} With a ${cEn} frame of reference and a background in ${careerInfo.fieldEn}, the hidden tolerances stand right out.`;
+        combinedAr = `تأمّل عن قرب — ${bridge.text_ar} بمرجعية ${cAr} وخبرة في ${careerInfo.fieldAr}، تبرز الدقة المدهشة فوراً.`;
+      } else {
+        combinedEn = `${bridge.text_en} Few stops reward ${cEn} curiosity and ${careerInfo.roleEn}'s eye quite like this one.`;
+        combinedAr = `${bridge.text_ar} قليل من القاعات تكافئ الفضول الـ${cAr} وعين ${careerInfo.roleAr} مثل هذا المكان.`;
+      }
+    } else if (needCulture) {
+      if (variant % 2 === 0) {
+        combinedEn = `${bridge.text_en} It carries a striking echo for visitors with ${cEn} heritage.`;
+        combinedAr = `${bridge.text_ar} تحمل هذه القاعة صدى لافتاً للزوار ذوي الجذور الـ${cAr}.`;
+      } else {
+        combinedEn = `Notice the contrast from a ${cEn} cultural lens: ${bridge.text_en}`;
+        combinedAr = `لاحظ المفارقة من منظور ثقافي ${cAr}: ${bridge.text_ar}`;
+      }
+    } else if (needCareer && careerInfo) {
+      if (variant % 2 === 0) {
+        combinedEn = `${bridge.text_en} Anyone drawn to ${careerInfo.fieldEn} will spot the quiet mastery right away.`;
+        combinedAr = `${bridge.text_ar} أي مهتم بمجال ${careerInfo.fieldAr} سيلاحظ البراعة الخفية هنا فوراً.`;
+      } else {
+        combinedEn = `Look with ${careerInfo.roleEn}'s eye here: ${bridge.text_en}`;
+        combinedAr = `انظر بعين ${careerInfo.roleAr} هنا: ${bridge.text_ar}`;
+      }
+    }
   }
 
   const depth = CULTURAL_DEPTH_RESEARCH[nationality];
@@ -337,7 +401,7 @@ export function getPersonalBridge(
   hobby: HobbyId
 ): PersonalBridge {
   const raw = resolveRawPersonalBridge(zoneId, nationality, career, hobby);
-  return ensureExplicitCultureAndCareer(raw, nationality, career);
+  return ensureExplicitCultureAndCareer(zoneId, raw, nationality, career);
 }
 
 function resolveRawPersonalBridge(
