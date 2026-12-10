@@ -59,6 +59,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Known limit: the lazily loaded 3D map chunk is not referenced in the HTML, so it is only cached after the 3D tab has been opened once online.
 
 ## Task 7: Conversational `/ask` with grounding and route actions
+- Commit: `48a7c7c`
 - Requirement: the "conversational interface or chatbot" MVP format on page 3, and Visitor Questions 1–9.
 - Files: `app/ask/page.tsx`. Intent cards (EN and AR patterns) sit on top of the existing grounded search, and each acts on the real plan:
   - "Where can I eat?" gives the nearest dining from the visitor's current stop, with a "Route to … now (N min)" button (hungry pivot, then `/journey`).
@@ -69,3 +70,14 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Weak keyword matches under 50% are hidden when an intent card answers. Out-of-scope questions still abstain.
 - Verified in headless Chromium: 10 queries (EN and AR) give the right cards, "Mars rover" abstains, and "Trim my walk" lands on `/journey` with the 60-min chip active. 0 runtime errors.
 - Note: the brief mentioned `data/faqs.json`, but that file doesn't exist. The FAQs are in `data/gem/faqs_and_quizzes.json` and weren't changed.
+
+## Task 8: Honest built-vs-conceptual brief and business case for jury Q&A
+- Requirement: Section 7 ("what has been built versus what is conceptual") and Section 8 (Business & Operational Case).
+- Files: `components/JudgeBrief.tsx` (new native `<dialog>`: keyboard accessible, Esc closes, 44 px close button), `components/AppShell.tsx` (a quiet "Judge & Architecture Brief" link in the footer, so the visitor's main screens stay uncluttered).
+- Content has three honest tiers:
+  - Built & live.
+  - **Simulated in this demo**: decorative QR, Uber deep links only, 3 sample Google profiles, no UWB yet, browser speech instead of AI, sample crowd and session data.
+  - Conceptual: HERE SDK positioning, UWB anchors, tickets.gem.eg webhook, live crowd feed, Gate 2 print bar, engraving partner.
+- Business case: the price list is taken from the `/scroll` code. The revenue figures come live from the existing `simulateSurgeImpact(20000)` and are labelled as pilot hypotheses. A scalability note says new halls and events are data, not code.
+- LiveMathDrawer was not changed; it wasn't needed.
+- Verified in headless Chromium at 390 px: the dialog opens and scrolls, Esc closes it, 0 errors.

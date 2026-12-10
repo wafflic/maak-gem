@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "../lib/i18n";
 import { useBardySession } from "../lib/scrollStore";
+import { JudgeBrief } from "./JudgeBrief";
 
 const VISITOR_NAV = [
   { href: "/", en: "Ticket & Path", ar: "التذكرة والمسار" },
@@ -146,6 +147,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span>·</span>
             <span>{t("Grand Egyptian Museum · Team HACK 723", "المتحف المصري الكبير · فريق HACK 723")}</span>
+            <span>·</span>
+            <JudgeBrief />
           </div>
 
           <div className="inline-flex items-center rounded-full bg-white border border-black/12 p-0.5">
