@@ -141,6 +141,23 @@
     color: #FFFFFF; border: none; border-radius: 10px;
     padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
+
+  .real-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 999px; padding: 8px 16px;
+    font-size: 12px; font-weight: 800; text-decoration: none;
+    background: linear-gradient(135deg, #0E555B, #C89D3C);
+    color: #FFFFFF; border: 1px solid rgba(230, 193, 101, 0.6);
+  }
+  .real-banner {
+    display: none;
+    background: linear-gradient(135deg, #0E555B 0%, #14110E 100%);
+    border: 2px solid #C89D3C;
+    border-radius: 16px; padding: 16px 20px;
+    align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  }
+  body.exposed .real-banner { display: flex; }
 </style>
 </head>
 <body>
@@ -155,6 +172,7 @@
   <div class="header-right">
     <div class="meter">✨ Cloud LLM · Live</div>
     <button id="exposeBtn" class="expose-btn" onclick="toggleExpose()">✓ Verify Route</button>
+    <a class="real-btn" href="https://maak-gem.replit.app/">𓏞 Open Real SESH App →</a>
   </div>
 </header>
 
@@ -165,6 +183,15 @@
     <button class="chip" onclick="askPreset('wheelchair')">♿ Wheelchair route to Café &amp; Restroom</button>
     <button class="chip" onclick="askPreset('gate')">🚗 Back to my Uber at Gate 2</button>
   </div>
+  
+  <div class="real-banner">
+    <div>
+      <div style="font-size:11px; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; color:#E6C165;">We Don't Do That · Math, Not AI</div>
+      <div style="font-size:16px; font-weight:800; color:#FAF6EE; margin-top:2px;">Try the Real SESH (𓏞) &amp; BARDY Experience</div>
+    </div>
+    <a class="real-btn" style="padding:11px 20px; font-size:13.5px; background:#C89D3C; color:#14110E;" href="https://maak-gem.replit.app/">Launch Real Demo →</a>
+  </div>
+
   <div id="chat" class="chat"></div>
 </main>
 
