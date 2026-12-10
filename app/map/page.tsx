@@ -43,8 +43,10 @@ function parseMode(param: string | null): ExtendedMapMode {
 
 function MapContent() {
   const { lang, t } = useLang();
-  const { plan } = useBardySession();
+  const { plan, state, updateInput } = useBardySession();
   const searchParams = useSearchParams();
+  const [view, setView] = useState<"my_route" | "point">("my_route");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [startId, setStartId] = useState("GATE2");
   const [goalId, setGoalId] = useState("CAVE_01");
   const [mode, setMode] = useState<ExtendedMapMode>(() =>
@@ -73,13 +75,23 @@ function MapContent() {
     );
   }, [startId, goalId, mode, tutSurgeActive]);
 
-  const activeNodes = scenicResult?.nodes ?? classicResult?.nodes ?? [];
-  const activeSteps = scenicResult?.steps ?? classicResult?.steps ?? [];
+  // "My Route": every leg of the personalized plan, plus the walk back to Gate 2
+  const routeLegs = [...plan.stops.map((s) => s.routeToHere), plan.exitRouteToGate2];
+  const myRouteSteps = routeLegs.flatMap((leg) => leg?.steps ?? []);
+  const stopNumber = new Map(plan.stops.map((s, i) => [s.zoneId, i + 1]));
+  const lastWalkedId =
+    [...plan.stops].reverse().find((s) => state.completedZoneIds.includes(s.zoneId))?.zoneId ?? "GATE2";
+
+  const isMyRoute = view === "my_route";
+  const activeNodes = isMyRoute ? [] : scenicResult?.nodes ?? classicResult?.nodes ?? [];
+  const activeSteps = isMyRoute ? myRouteSteps : scenicResult?.steps ?? classicResult?.steps ?? [];
   const totalMinutes = scenicResult?.totalMinutes ?? classicResult?.total_minutes ?? 0;
   const stepFreeOk =
     scenicResult?.stepFreeGuaranteed ?? classicResult?.step_free_guaranteed ?? true;
 
-  const activeNodeIds = new Set(activeNodes.map((n) => n.id));
+  const activeNodeIds = new Set(
+    isMyRoute ? activeSteps.flatMap((s) => [s.from, s.to]) : activeNodes.map((n) => n.id)
+  );
   const activeEdgeKeys = new Set(
     activeSteps.flatMap((s) => [`${s.from}->${s.to}`, `${s.to}->${s.from}`])
   );
@@ -102,6 +114,7 @@ function MapContent() {
 
         <button
           type="button"
+          hidden={isMyRoute}
           disabled={!surgeSupported}
           onClick={() => setTutSurgeActive((v) => !v)}
           aria-pressed={surgeSupported && tutSurgeActive}
@@ -127,8 +140,33 @@ function MapContent() {
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        {([
+          ["my_route", "My personalized route", "مساري الشخصي"],
+          ["point", "Point-to-point", "من نقطة إلى نقطة"],
+        ] as const).map(([id, en, ar]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setView(id)}
+            aria-pressed={view === id}
+            className={`min-h-[44px] px-4 rounded-full text-xs font-semibold border cursor-pointer ${
+              view === id ? "bg-obsidian text-white border-obsidian" : "bg-white text-obsidian border-black/12 hover:border-obsidian"
+            }`}
+          >
+            {t(en, ar)}
+          </button>
+        ))}
+        <p className="text-[11px] text-stone basis-full sm:basis-auto sm:ms-2">
+          {t(
+            "Routing: scenic Dijkstra over GEM's indoor graph, behind a HERE Indoor Routing–ready adapter. Built: offline graph routing. Conceptual: live HERE indoor SDK positioning and UWB anchors.",
+            "التوجيه: خوارزمية ديكسترا على رسم المتحف الداخلي عبر واجهة جاهزة لـ HERE. المنفّذ: توجيه دون إنترنت. المفاهيمي: تحديد الموقع المباشر عبر HERE ومراسي UWB."
+          )}
+        </p>
+      </div>
+
       {/* Controls */}
-      <div className="gallery-sheet rounded-2xl p-5 grid sm:grid-cols-3 gap-4">
+      <div className={`gallery-sheet rounded-2xl p-5 grid sm:grid-cols-3 gap-4 ${isMyRoute ? "hidden" : ""}`}>
         <label className="text-xs font-semibold text-stone space-y-1.5 block">
           <span>{t("Start Zone", "نقطة البداية")}</span>
           <select
@@ -209,6 +247,45 @@ function MapContent() {
               );
             })}
 
+            {/* Lift markers on step-free elevator edges */}
+            {allNavEdges
+              .filter((e) => e.transition.startsWith("elevator"))
+              .map((edge, idx) => {
+                const a = nodeById.get(edge.from);
+                const b = nodeById.get(edge.to);
+                if (!a || !b) return null;
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                return (
+                  <g key={`lift-${idx}`} aria-hidden="true">
+                    <rect x={mx - 7} y={my - 7} width={14} height={14} rx={3} fill="#0F5C61" />
+                    <path d={`M${mx - 3} ${my - 1} L${mx} ${my - 4} L${mx + 3} ${my - 1} M${mx - 3} ${my + 1} L${mx} ${my + 4} L${mx + 3} ${my + 1}`} stroke="#FAF8F4" strokeWidth={1.4} fill="none" />
+                  </g>
+                );
+              })}
+
+            {/* Walking minutes on each leg of my route */}
+            {isMyRoute &&
+              plan.stops.map((s, i) => {
+                const from = nodeById.get(i === 0 ? "GATE2" : plan.stops[i - 1].zoneId);
+                const to = nodeById.get(s.zoneId);
+                if (!from || !to) return null;
+                return (
+                  <text
+                    key={`leg-${s.zoneId}`}
+                    x={(from.x + to.x) / 2}
+                    y={(from.y + to.y) / 2 + 14}
+                    textAnchor="middle"
+                    direction="ltr"
+                    fill="#E7CA79"
+                    fontSize="10"
+                    fontWeight="600"
+                  >
+                    {s.walkFromPrevMin}m
+                  </text>
+                );
+              })}
+
             {allNavNodes.map((node) => {
               const isEndpoint = node.id === startId || node.id === goalId;
               const isInPath = activeNodeIds.has(node.id);
@@ -216,7 +293,10 @@ function MapContent() {
               return (
                 <g
                   key={node.id}
-                  onClick={() => setGoalId(node.id)}
+                  onClick={() => {
+                    setSelectedId(node.id);
+                    if (!isMyRoute) setGoalId(node.id);
+                  }}
                   className="cursor-pointer"
                 >
                   <circle
@@ -246,25 +326,110 @@ function MapContent() {
                   >
                     {node.id}
                   </text>
+                  {isMyRoute && stopNumber.has(node.id) && (
+                    <>
+                      <circle cx={node.x + 12} cy={node.y + 10} r={8} fill="#C89D3C" stroke="#171717" strokeWidth={1.5} />
+                      <text x={node.x + 12} y={node.y + 13.5} textAnchor="middle" direction="ltr" fill="#171717" fontSize="10" fontWeight="700">
+                        {stopNumber.get(node.id)}
+                      </text>
+                    </>
+                  )}
+                  {(node.id === "COMM" || (node.seating && isInPath)) && (
+                    <text x={node.x - 13} y={node.y + 14} textAnchor="middle" direction="ltr" fill="#7FB8BB" fontSize="9" fontWeight="700">
+                      {node.id === "COMM" ? t("Food", "طعام") : t("Seats", "مقاعد")}
+                    </text>
+                  )}
                 </g>
               );
             })}
           </svg>
+          {selectedId && nodeById.get(selectedId) && (() => {
+            const sel = nodeById.get(selectedId)!;
+            const num = stopNumber.get(selectedId);
+            const added = state.input.addedZoneIds ?? [];
+            const canSwap = selectedId !== "GATE2" && !num;
+            return (
+              <div className="mt-3 rounded-xl bg-alabaster p-3.5 space-y-2.5">
+                <p className="text-sm font-bold text-obsidian">
+                  {t(sel.label_en, sel.label_ar)}
+                  {num && (
+                    <span className="ms-2 text-xs font-semibold text-teal">
+                      {t(`Stop ${num} in your walk`, `المحطة ${num} في جولتك`)}
+                    </span>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStartId(lastWalkedId === selectedId ? "GATE2" : lastWalkedId);
+                      setGoalId(selectedId);
+                      setMode(state.input.accessibilityFlags.stepFree ? "step_free" : "scenic_bardy");
+                      setView("point");
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold bg-obsidian text-white cursor-pointer"
+                  >
+                    {t("Navigate here now", "اذهب إلى هنا الآن")}
+                  </button>
+                  {canSwap && (
+                    <button
+                      type="button"
+                      disabled={added.includes(selectedId)}
+                      onClick={() => updateInput({ addedZoneIds: [...added, selectedId] })}
+                      className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold border border-black/15 bg-white text-obsidian cursor-pointer disabled:cursor-default disabled:opacity-60"
+                    >
+                      {added.includes(selectedId)
+                        ? t("Doesn't fit your time", "لا يتسع له وقتك")
+                        : t("Swap into my route", "أضفها إلى مساري")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="gallery-sheet rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-black/8 pb-3">
             <h2 className="font-editorial font-bold text-base text-obsidian">
-              {t("Turn-by-Turn Route", "خطوات المسار")}
+              {isMyRoute ? t("My Walk, Stop by Stop", "جولتي محطة بمحطة") : t("Turn-by-Turn Route", "خطوات المسار")}
             </h2>
-            {activeNodes.length > 0 && (
+            {(isMyRoute || activeNodes.length > 0) && (
               <span className="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-teal/12 text-teal tabular-nums">
-                ~{totalMinutes} {t("min", "د")}
+                ~{isMyRoute ? plan.totalWalkMin + plan.totalDwellMin + (plan.exitRouteToGate2?.totalMinutes ?? 0) : totalMinutes} {t("min", "د")}
               </span>
             )}
           </div>
 
-          {scenicResult && (
+          {isMyRoute && (
+            <ol className="divide-y divide-black/6 text-xs">
+              {plan.stops.map((s, i) => {
+                const n = nodeById.get(s.zoneId);
+                const lift = s.routeToHere?.steps.some((st) => st.transition.startsWith("elevator"));
+                return (
+                  <li key={s.zoneId} className="py-2.5">
+                    <button type="button" onClick={() => setSelectedId(s.zoneId)} className="text-start w-full min-h-[44px] cursor-pointer">
+                      <p className="font-semibold text-obsidian">
+                        {i + 1}. {n ? t(n.label_en, n.label_ar) : s.zoneId}
+                      </p>
+                      <p className="text-stone mt-0.5 tabular-nums">
+                        {t(`${s.walkFromPrevMin} min walk · ${s.dwellMin} min here`, `${s.walkFromPrevMin} د مشي · ${s.dwellMin} د هنا`)}
+                        {lift && t(" · via lift", " · عبر المصعد")}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })}
+              <li className="py-2.5 text-stone tabular-nums">
+                {t(
+                  `Exit: ${plan.exitRouteToGate2?.totalMinutes ?? 0} min back to Gate 2`,
+                  `الخروج: ${plan.exitRouteToGate2?.totalMinutes ?? 0} د إلى بوابة 2`
+                )}
+              </li>
+            </ol>
+          )}
+
+          {!isMyRoute && scenicResult && (
             <div className="rounded-xl bg-papyrus/80 border border-gold/30 p-3 text-xs space-y-0.5 tabular-nums">
               <p className="font-semibold text-obsidian">
                 {t("Scenic Resonance:", "التناغم المعماري:")}{" "}
@@ -276,7 +441,7 @@ function MapContent() {
             </div>
           )}
 
-          {activeNodes.length === 0 ? (
+          {isMyRoute ? null : activeNodes.length === 0 ? (
             <p className="text-xs text-terracotta">
               {t("No route found.", "لم يتم العثور على مسار.")}
             </p>

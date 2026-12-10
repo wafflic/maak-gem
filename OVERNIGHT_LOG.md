@@ -27,6 +27,18 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Honesty: these facts come from the research (`AI_CONTEXT` 02/05/06): gallery and evening hours, Children's Museum hours, 8 guests per 15-min mixed-reality session, Eternal Sun's 35 min and its Nov 2026–Apr 2027 run, the Khufu Boat #2 live reassembly, and 10 dining venues. Session clock times are labelled "sample until GEM's live feed is connected." I left out Conservation Centre glass-wall demos: no source shows they are public.
 
 ## Task 4: One-tap jury demo personas (the 4 visitors from page 1 of the brief)
+- Commit: `6191d94`
 - Requirement: the page 1 scenarios and Presentation & Prototype Demonstration.
 - Files: `lib/personalBridges.ts` (`JURY_SCENARIOS`: 2-Hour Tutankhamun Focus, Full-Day Family, First-Time History Lover, Architecture/Tech/Food/HoloLens), `lib/scrollStore.tsx` (`applyJuryScenario` resets to a fresh walk), `app/page.tsx` (collapsible strip at the top of `/` that shows a one-line reason plus the live route and minutes), `scripts/verify-bardy.mjs` (each scenario stays in budget and contains its signature hall; all 4 routes differ).
 - Found during testing: a visitor who picks only "Royal Gold" with 120 min does not get Tutankhamun (Z08) on their own. Its crowd penalty and long dwell lose to closer stops. The scenario now marks Z08 as an explicit must-see. Revisit this in Phase 2 Pass D.
+
+## Task 5: Interactive floor map, personal route, and HERE routing clarity
+- Requirement: Visitor Question 7, "How do I get from one experience to another?", plus the HERE Technologies partner and Technical Implementation.
+- Files: `app/map/page.tsx`.
+  - New default "My personalized route" view: draws every leg of the plan plus the exit, with numbered gold stop badges, walking minutes on each leg, and lift markers on elevator edges.
+  - Labels dining (COMM) and seating on route nodes.
+  - Tapping a zone opens a card with "Navigate here now" (jumps to point-to-point from the last walked stop, step-free if the visitor needs it) and "Swap into my route" (uses `addedZoneIds`).
+  - Adds a stop-by-stop list with lift notes and exit minutes.
+  - Adds an honest line separating built (offline graph routing behind a HERE-ready adapter) from conceptual (live HERE indoor SDK positioning, UWB anchors).
+- Not added: restroom and prayer-room nodes. The navigation graph has no verified locations for them, so I didn't invent any.
+- Screenshot checked at 390 px: 0 px horizontal overflow, no runtime errors. The RSC prefetch 404s on a plain static server already happened before this change (Next 16 writes `__next.<route>/__PAGE__.txt` folders).
