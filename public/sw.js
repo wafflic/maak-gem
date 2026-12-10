@@ -1,4 +1,5 @@
-const CACHE_NAME = "maak-gem-v18";
+const CACHE_NAME = "sesh-bardy-v19";
+const ROUTES = ["/", "/journey/", "/scroll/", "/map/", "/ask/"];
 const PRECACHE_URLS = [
   "/",
   "/journey/",
@@ -6,6 +7,8 @@ const PRECACHE_URLS = [
   "/map/",
   "/ask/",
   "/manifest.json",
+  "/images/merch-cartouche-necklace.jpg",
+  "/images/merch-cartouche-bracelet.jpg",
   "/images/gate2.jpg",
   "/images/gardens.jpg",
   "/images/obelisk.jpg",
@@ -31,10 +34,23 @@ const PRECACHE_URLS = [
   "/images/papyrus_texture.jpg",
 ];
 
+async function precacheAll() {
+  const cache = await caches.open(CACHE_NAME);
+  // One missing file must not abort the whole offline pack
+  await Promise.all(PRECACHE_URLS.map((u) => cache.add(u).catch(() => undefined)));
+  // Pull every Next.js JS/CSS chunk the pages reference, so all 5 routes work offline on first visit
+  const assets = new Set();
+  for (const route of ROUTES) {
+    const res = await cache.match(route);
+    if (!res) continue;
+    const html = await res.text();
+    for (const m of html.matchAll(/\/_next\/static\/[^"'\s)\\]+/g)) assets.add(m[0]);
+  }
+  await Promise.all([...assets].map((u) => cache.add(u).catch(() => undefined)));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => undefined)
-  );
+  event.waitUntil(precacheAll());
   self.skipWaiting();
 });
 
@@ -68,7 +84,7 @@ self.addEventListener("fetch", (event) => {
           caches.match(event.request, { ignoreSearch: true }).then(
             (cached) =>
               cached ??
-              new Response("Offline — open a pre-packed Ma'ak GEM screen.", {
+              new Response("Offline — open a pre-packed SESH screen. / أنت غير متصل — افتح شاشة SESH محفوظة.", {
                 status: 503,
                 headers: { "Content-Type": "text/plain; charset=utf-8" },
               })

@@ -33,6 +33,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Found during testing: a visitor who picks only "Royal Gold" with 120 min does not get Tutankhamun (Z08) on their own. Its crowd penalty and long dwell lose to closer stops. The scenario now marks Z08 as an explicit must-see. Revisit this in Phase 2 Pass D.
 
 ## Task 5: Interactive floor map, personal route, and HERE routing clarity
+- Commit: `31fb32a`
 - Requirement: Visitor Question 7, "How do I get from one experience to another?", plus the HERE Technologies partner and Technical Implementation.
 - Files: `app/map/page.tsx`.
   - New default "My personalized route" view: draws every leg of the plan plus the exit, with numbered gold stop badges, walking minutes on each leg, and lift markers on elevator edges.
@@ -42,3 +43,16 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
   - Adds an honest line separating built (offline graph routing behind a HERE-ready adapter) from conceptual (live HERE indoor SDK positioning, UWB anchors).
 - Not added: restroom and prayer-room nodes. The navigation graph has no verified locations for them, so I didn't invent any.
 - Screenshot checked at 390 px: 0 px horizontal overflow, no runtime errors. The RSC prefetch 404s on a plain static server already happened before this change (Next 16 writes `__next.<route>/__PAGE__.txt` folders).
+
+## Task 6: Offline PWA and service worker completeness
+- Requirement: Technical Implementation and Feasibility (the airplane-mode demo).
+- Files:
+  - `public/sw.js`:
+    - Cache renamed to `sesh-bardy-v19`; the old `maak-gem-v18` is deleted on activate.
+    - Both jewellery images are now precached.
+    - Each precache entry is added on its own, so one 404 can't wipe the pack.
+    - **Every `/_next/static` JS/CSS chunk referenced by the 5 route pages is precached at install.** Before this, offline only worked for pages already opened.
+    - The offline fallback text now names SESH, in EN and AR.
+  - `scripts/verify.mjs`: asserts that all 25/25 files in `public/images` and all 5 routes are precached, and that every literal `/images/...` path in app/components/lib exists on disk.
+- Verified with headless Chromium: opened only `/`, went offline, then hard-loaded `/journey/`, `/scroll/`, `/map/` and `/ask/`. All rendered with 0 errors (59 cache entries).
+- Known limit: the lazily loaded 3D map chunk is not referenced in the HTML, so it is only cached after the 3D tab has been opened once online.

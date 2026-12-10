@@ -117,4 +117,24 @@ for (const asset of staticAssets) {
   assert.ok(fs.existsSync(diskPath), `Missing precached asset on disk: ${asset}`);
 }
 
-console.log(`ALL CHECKS PASSED: 7 JSON files valid, 17 artifacts, 20 FAQs, 10 quizzes, ${staticAssets.length} SW assets verified, step-free GATE2->Z08=${tutMinutes}m & GATE2->CAVE_01=${caveMinutes}m, EN/AR search + abstention OK.`);
+// 6. Offline completeness: every image in public/images and all 5 routes are precached,
+//    and every literal /images/... path used in code exists on disk
+const imageFiles = fs.readdirSync(path.join(process.cwd(), "public", "images"));
+for (const img of imageFiles) {
+  assert.ok(precacheEntries.includes(`/images/${img}`), `public/images/${img} is not precached in sw.js`);
+}
+for (const route of ["/", "/journey/", "/scroll/", "/map/", "/ask/"]) {
+  assert.ok(precacheEntries.includes(route), `Route ${route} is not precached in sw.js`);
+}
+const codeFiles = ["app", "components", "lib"].flatMap((dir) =>
+  fs.readdirSync(path.join(process.cwd(), dir), { recursive: true })
+    .filter((f) => /\.(tsx?|css)$/.test(f))
+    .map((f) => path.join(process.cwd(), dir, f))
+);
+for (const file of codeFiles) {
+  for (const m of fs.readFileSync(file, "utf8").matchAll(/\/images\/([A-Za-z0-9_.-]+\.(?:jpg|png|webp|svg))/g)) {
+    assert.ok(imageFiles.includes(m[1]), `${path.relative(process.cwd(), file)} references missing /images/${m[1]}`);
+  }
+}
+
+console.log(`ALL CHECKS PASSED: 7 JSON files valid, 17 artifacts, 20 FAQs, 10 quizzes, ${staticAssets.length} SW assets verified (${imageFiles.length}/${imageFiles.length} images + 5 routes precached), step-free GATE2->Z08=${tutMinutes}m & GATE2->CAVE_01=${caveMinutes}m, EN/AR search + abstention OK.`);
