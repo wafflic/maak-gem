@@ -607,6 +607,17 @@ const kidBridge = getPersonalBridge("Z09", "european", "engineer", "photography"
 const adultBridge = getPersonalBridge("Z09", "european", "engineer", "photography");
 assert.ok(kidBridge.text_en !== adultBridge.text_en && kidBridge.text_ar !== adultBridge.text_ar, "Kid bridge must change tone in EN and AR");
 
+// "What is happening today?" — one time-aware source; "+ Add to My Walk" splices the event zone in
+const { happeningAt } = require(path.join(outDir, "lib", "scenicProfiles.js"));
+const sundayNoon = happeningAt(new Date(2026, 11, 13, 12, 0)); // Sun 13 Dec 2026
+assert.equal(sundayNoon.find((h) => h.event.id === "children").nextStartMin, 13 * 60, "Children's Museum opens 13:00 Sun–Thu");
+const mrSlot = sundayNoon.find((h) => h.event.id === "mr_pyramids");
+assert.ok(mrSlot && mrSlot.nextStartMin % 15 === 0 && mrSlot.nextStartMin >= 12 * 60, "HoloLens slots are on the 15-min grid");
+assert.equal(happeningAt(new Date(2026, 11, 13, 19, 0)).length, 0, "Nothing listed after Sunday closing");
+assert.ok(happeningAt(new Date(2026, 11, 9, 20, 0)).some((h) => h.event.id === "hours"), "Wednesday evening hours run to 21:00");
+const addedPlan = solveBardyJourney({ ...ageBase, addedZoneIds: ["Z11"] });
+assert.ok(addedPlan.stops.some((s) => s.zoneId === "Z11"), "+ Add to My Walk must splice the event zone into the route");
+
 console.log("BARDY TASK 4 CHECKS PASSED: 24D IDF Matching (Kenji #1=Khufu), Matrix-Driven Paths, Explicit Culture/Career Bridges, 18/18 Unique Zone Images & 0 Duplicate Route Photos (306 pairs), Interested Nearby Pivot & Live Like/Dislike Rerouting, Rocchio, Fastest-Next-Stop (Z08->COMM 4m) & 18/18 Unique Challenges OK.");
 
 // 14. Stage 5 Checks: 7 Material-Impact Stations (S1–S7), 10 Real Photo-Permitted GEM Monarchs (incl. Niche Kings) & Personalized Wrapped Copy

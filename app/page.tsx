@@ -16,7 +16,8 @@ import {
 } from "../lib/personalBridges";
 import { getZonePhoto } from "../lib/zonePhotos";
 import type { AgeBracket } from "../lib/bardyMath";
-import { SCENIC_ZONE_META, TODAY_AT_GEM } from "../lib/scenicProfiles";
+import { SCENIC_ZONE_META } from "../lib/scenicProfiles";
+import { HappeningNowStrip } from "../components/HappeningNowStrip";
 import { matchKindredPharaoh } from "../lib/hieroglyphs";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { TransitGuideCard, matchCairoArea } from "../components/TransitGuideCard";
@@ -280,6 +281,7 @@ export default function TicketAndPathPage() {
       isVisit2: activeDraft.isVisit2,
       ageBracket: activeDraft.ageBracket,
       accessibilityFlags: activeDraft.accessibility,
+      addedZoneIds: [],
       minutesLeft: null,
       vibeFocus: null,
     });
@@ -1053,27 +1055,12 @@ export default function TicketAndPathPage() {
               </div>
             </div>
 
-            {/* B6: Happening Today at GEM */}
-            <div className="space-y-2.5">
-              <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-teal">
-                {t("Happening Today at GEM", "يحدث اليوم في المتحف المصري الكبير")}
-              </p>
-              <div className="space-y-2">
-                {TODAY_AT_GEM.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl bg-alabaster border border-black/8 px-3.5 py-2.5"
-                  >
-                    <p className="text-xs font-bold text-obsidian">
-                      {t(item.title_en, item.title_ar)}
-                    </p>
-                    <p className="text-[11px] text-stone mt-0.5 leading-snug">
-                      {t(item.note_en, item.note_ar)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* B6: Happening Today at GEM (live, time-aware) */}
+            <HappeningNowStrip
+              onAdd={(zoneId) =>
+                updateInput({ addedZoneIds: [...(state.input.addedZoneIds ?? []), zoneId] })
+              }
+            />
           </div>
         )}
       </section>

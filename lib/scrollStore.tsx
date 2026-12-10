@@ -16,7 +16,6 @@ import {
   type BardyJourneyPlan,
   type PivotType,
   type ScrollSignature,
-  type VibeFocusId,
   type VisitorInput,
 } from "./bardyMath";
 import { SCENIC_ZONE_META, TICKET_PRESETS } from "./scenicProfiles";
@@ -228,10 +227,7 @@ interface BardyContextValue {
   recordCrewRound: (zoneId: string, picksByMemberId: Record<string, number>) => void;
   recordKingSelfie: (memberId: string, zoneId: string, selfieDataUrl: string) => void;
   completeStop: (zoneId: string) => void;
-  replanRemaining: (
-    walkedZoneIds: string[],
-    patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }
-  ) => void;
+  replanRemaining: (walkedZoneIds: string[], patch: Partial<VisitorInput>) => void;
   setVibeStamp: (zoneId: string, stampId: string) => void;
   setZoneSentiment: (zoneId: string, sentiment: ZoneSentiment) => void;
   recordGuess: (zoneId: string, accuracyPct: number) => void;
@@ -810,10 +806,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
 
   // Mid-visit replan: lock walked stops, change time/vibe, and move a booked return Uber to the new exit time
   const replanRemaining = useCallback(
-    (
-      walkedZoneIds: string[],
-      patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }
-    ) => {
+    (walkedZoneIds: string[], patch: Partial<VisitorInput>) => {
       setState((prev) => {
         const add = (list: string[]) =>
           Array.from(new Set([...list, ...walkedZoneIds]));
@@ -990,6 +983,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
           googleKeywords: [],
           minutesLeft: null,
           vibeFocus: null,
+          addedZoneIds: [],
         },
         completedZoneIds: [],
         polishedZoneIds: [],

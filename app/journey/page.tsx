@@ -17,7 +17,8 @@ import { PhysicalStationCard } from "../../components/PhysicalStationCard";
 import { FamilyCrewGameCard } from "../../components/FamilyCrewGameCard";
 import { LiveMathDrawer } from "../../components/LiveMathDrawer";
 import { AiVoiceNarrator } from "../../components/AiVoiceNarrator";
-import type { BardyJourneyPlan, PivotType, VibeFocusId } from "../../lib/bardyMath";
+import { HappeningNowStrip } from "../../components/HappeningNowStrip";
+import type { BardyJourneyPlan, PivotType, VibeFocusId, VisitorInput } from "../../lib/bardyMath";
 
 const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
 // 80KB canvas renderer only loads when the 3D tab is opened.
@@ -150,7 +151,7 @@ export default function WalkGemPage() {
     }
   };
 
-  const handleReplan = (patch: { minutesLeft?: number | null; vibeFocus?: VibeFocusId | null }) => {
+  const handleReplan = (patch: Partial<VisitorInput>) => {
     const walked = plan.stops.slice(0, safeIdx + 1).map((s) => s.zoneId);
     setReplanBase(remainingOf(plan, walked));
     setRouteBanner(null);
@@ -365,6 +366,12 @@ export default function WalkGemPage() {
           )}
         </div>
       </section>
+
+      <HappeningNowStrip
+        onAdd={(zoneId) =>
+          handleReplan({ addedZoneIds: [...(state.input.addedZoneIds ?? []), zoneId] })
+        }
+      />
 
       {/* 1.5 CONTINUOUS BEGINNING-TO-END ROUTE TIMELINE */}
       <section className="rounded-2xl bg-white border border-black/10 px-4 py-3 shadow-xs space-y-2">

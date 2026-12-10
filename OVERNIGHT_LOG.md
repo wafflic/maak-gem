@@ -9,5 +9,18 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Files: `lib/bardyMath.ts` (`minutesLeft` and `vibeFocus` on `VisitorInput`, `VIBE_FOCUS_ZONES`, trim-to-must-sees mode, fixed a duplicate rest stop), `lib/scrollStore.tsx` (`replanRemaining`: locks walked stops and moves a booked return Uber), `app/journey/page.tsx` (30/60/90 min chips, 4 vibe chips, one-line diff), `app/page.tsx` (a new profile clears both overrides), `scripts/verify-bardy.mjs` (45 trims never exceed minutes left; no duplicate stops; quiet vibe pulls in caves).
 
 ## Task 2: Explicit age / generation personalization factor
+- Commit: `29e4ba9`
 - Requirement: Personalization factor "Age" (brief page 4). Also Accessibility & Inclusivity.
 - Files: `lib/bardyMath.ts` (`AgeBracket` on `VisitorInput`. Kids: Children's Museum allowed even when solo and strongly pulled, Khufu boat and Grand Hall boosted, dwell ×0.8. Seniors: rest after 60% of the fatigue threshold, extra fatigue weight. 13–24: immersive and photo icons boosted), `lib/artifactMatchingEngine.ts` (age in the 24D demographic vector; seniors get the lower crowd cap), `lib/scrollStore.tsx`, `app/page.tsx` (optional age pills, tap again to clear), `lib/personalBridges.ts` (17 kid look-up challenges in EN/AR, each phrased differently), `app/journey/page.tsx`, `scripts/verify-bardy.mjs`.
+
+## Task 3: Live "What is happening today?" with HoloLens and immersive sessions
+- Requirement: Visitor Question 5, "What is happening today?", plus the HoloLens mention on page 1 and GEM Content Alignment.
+- Files:
+  - `lib/scenicProfiles.ts`: `TODAY_AT_GEM` is now a time-aware `GemEvent` schedule, with `happeningAt()` and `formatClock()`.
+  - `components/HappeningNowStrip.tsx` (new): a strip with a "+ Add to My Walk" button, and a `useNow` hook.
+  - `lib/bardyMath.ts`: `addedZoneIds` gets a strong planning pull and may include rest zones and the Children's Museum.
+  - `lib/scrollStore.tsx`: `replanRemaining` accepts any `VisitorInput` patch.
+  - `app/page.tsx`, `app/journey/page.tsx`: the strip on both pages.
+  - `app/ask/page.tsx`: answers "What is happening today?" and "Where is HoloLens?" from the same source.
+  - `scripts/verify-bardy.mjs`: new assertions.
+- Honesty: these facts come from the research (`AI_CONTEXT` 02/05/06): gallery and evening hours, Children's Museum hours, 8 guests per 15-min mixed-reality session, Eternal Sun's 35 min and its Nov 2026–Apr 2027 run, the Khufu Boat #2 live reassembly, and 10 dining venues. Session clock times are labelled "sample until GEM's live feed is connected." I left out Conservation Centre glass-wall demos: no source shows they are public.

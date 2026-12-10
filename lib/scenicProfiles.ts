@@ -829,36 +829,130 @@ export const TICKET_PRESETS: readonly TicketPreset[] = [
   },
 ];
 
-export const TODAY_AT_GEM = [
+export interface GemEvent {
+  id: string;
+  zoneId: string | null; // null = museum-wide info (no "add to walk")
+  title_en: string;
+  title_ar: string;
+  note_en: string;
+  note_ar: string;
+  durationMin: number;
+  slotEveryMin?: number; // timed sessions (e.g. 8 guests / 15 min)
+  hours: (day: number) => [number, number] | null; // minutes from midnight; day 0 = Sunday
+  sampleTimes?: boolean; // session clock times are illustrative until GEM publishes a live feed
+}
+
+const galleryClose = (day: number) => (day === 3 || day === 6 ? 21 * 60 : 18 * 60);
+
+// Single source of truth for "What is happening today?" (home, /journey strip and /ask)
+export const TODAY_AT_GEM: readonly GemEvent[] = [
   {
     id: "hours",
-    title_en: "Galleries Today: 09:00 – 18:00",
-    title_ar: "ساعات القاعات اليوم: 09:00 – 18:00",
-    note_en: "Wed & Sat Evening Hours open until 21:00 (Atrium open earlier).",
-    note_ar: "الأربعاء والسبت ساعات مسائية حتى 21:00.",
+    zoneId: null,
+    title_en: "Galleries open 09:00 – 18:00",
+    title_ar: "القاعات مفتوحة 09:00 – 18:00",
+    note_en: "Wednesday & Saturday evenings until 21:00. Last ticket 17:00 (20:00 Wed/Sat).",
+    note_ar: "الأربعاء والسبت حتى 21:00. آخر تذكرة 17:00 (20:00 الأربعاء والسبت).",
+    durationMin: 0,
+    hours: (d) => [9 * 60, galleryClose(d)],
   },
   {
-    id: "khufu2",
-    title_en: "Khufu Boat #2 — Live Reassembly",
-    title_ar: "مركب خوفو الثاني — تجميع حي",
-    note_en: "Watch Egyptian conservators fit 1,650 cedar pieces live (low crowd!).",
-    note_ar: "شاهد المرممين المصريين يجمعون 1,650 قطعة أرز حياً (ازدحام منخفض!).",
+    id: "mr_pyramids",
+    zoneId: "Z11",
+    title_en: "HoloLens Mixed Reality: Origins of the Pyramids",
+    title_ar: "الواقع المختلط بنظارات هولولنز: أصول الأهرامات",
+    note_en: "Special & Immersive wing · 8 guests per 15-min session.",
+    note_ar: "جناح العروض الخاصة والغامرة · 8 زوار لكل جلسة مدتها 15 دقيقة.",
+    durationMin: 15,
+    slotEveryMin: 15,
+    hours: (d) => [9 * 60, galleryClose(d) - 15],
+    sampleTimes: true,
   },
   {
     id: "eternal_sun",
-    title_en: "Eternal Sun Light Show & HoloLens",
-    title_ar: "عرض الشمس الأبدية والواقع المختلط",
-    note_en: "Eternal Sun runs Nov 2026–Apr 2027. HoloLens caps at 8 guests / 15 min.",
-    note_ar: "الشمس الأبدية (نوفمبر 2026–أبريل 2027). الواقع المختلط 8 زوار / 15 دقيقة.",
+    zoneId: "Z11",
+    title_en: "Eternal Sun — Immersive Light Experience",
+    title_ar: "الشمس الخالدة — تجربة ضوئية غامرة",
+    note_en: "35-min show, running Nov 1, 2026 – Apr 30, 2027.",
+    note_ar: "عرض مدته 35 دقيقة من 1 نوفمبر 2026 إلى 30 أبريل 2027.",
+    durationMin: 35,
+    slotEveryMin: 60,
+    hours: (d) => [10 * 60, galleryClose(d) - 35],
+    sampleTimes: true,
+  },
+  {
+    id: "khufu2",
+    zoneId: "Z09",
+    title_en: "Khufu Boat #2 — Live Reassembly",
+    title_ar: "مركب خوفو الثاني — تجميع حي",
+    note_en: "Watch conservators fit 1,650 cedar pieces in public view (usually calm).",
+    note_ar: "شاهد المرممين يجمعون 1,650 قطعة أرز أمام الجمهور (عادة هادئ).",
+    durationMin: 20,
+    hours: () => [9 * 60, 16 * 60],
+    sampleTimes: true,
   },
   {
     id: "children",
-    title_en: "Children's Museum Split Hours",
-    title_ar: "مواعيد متحف الطفل المنفصلة",
-    note_en: "Separate ticket & split weekday/weekend slots for ages 6–12.",
-    note_ar: "تذكرة ومواعيد مستقلة للأطفال من 6 إلى 12 سنة.",
+    zoneId: "Z10",
+    title_en: "Children's Museum (ages 6–12)",
+    title_ar: "متحف الطفل (6–12 سنة)",
+    note_en: "Sun–Thu 13:00–17:00 · Fri–Sat 10:00–17:00.",
+    note_ar: "الأحد–الخميس 13:00–17:00 · الجمعة–السبت 10:00–17:00.",
+    durationMin: 30,
+    hours: (d) => (d === 5 || d === 6 ? [10 * 60, 17 * 60] : [13 * 60, 17 * 60]),
+  },
+  {
+    id: "dining",
+    zoneId: "COMM",
+    title_en: "Cafés & Dining (Zooba, 30 North & more)",
+    title_ar: "المقاهي والمطاعم (زوبة و30 نورث وغيرها)",
+    note_en: "10 venues inside the complex — quietest before 12:30.",
+    note_ar: "10 أماكن داخل المجمع — الأهدأ قبل 12:30.",
+    durationMin: 20,
+    hours: (d) => [9 * 60, galleryClose(d)],
+  },
+  {
+    id: "gardens",
+    zoneId: "GARDENS",
+    title_en: "Shaded Gardens Break",
+    title_ar: "استراحة في الحدائق المظللة",
+    note_en: "Palm, Sculpture & Temple gardens — coolest before 11:00 or after 15:00.",
+    note_ar: "حدائق النخيل والمنحوتات والمعبد — الأبرد قبل 11:00 أو بعد 15:00.",
+    durationMin: 15,
+    hours: (d) => [9 * 60, galleryClose(d)],
   },
 ];
+
+export interface HappeningItem {
+  event: GemEvent;
+  nextStartMin: number; // minutes from midnight
+  liveNow: boolean;
+}
+
+/** Events still ahead today, soonest first. */
+export function happeningAt(date: Date): HappeningItem[] {
+  const day = date.getDay();
+  const now = date.getHours() * 60 + date.getMinutes();
+  const items: HappeningItem[] = [];
+  for (const event of TODAY_AT_GEM) {
+    const hours = event.hours(day);
+    if (!hours) continue;
+    const [open, close] = hours;
+    if (now >= close) continue;
+    let nextStartMin = Math.max(now, open);
+    if (event.slotEveryMin && nextStartMin > open) {
+      nextStartMin = open + Math.ceil((nextStartMin - open) / event.slotEveryMin) * event.slotEveryMin;
+      if (nextStartMin > close) continue;
+    }
+    const liveNow = now >= open && nextStartMin - now <= 5;
+    items.push({ event, nextStartMin, liveNow });
+  }
+  return items.sort((a, b) => a.nextStartMin - b.nextStartMin);
+}
+
+export function formatClock(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
 
 export const VIBE_STAMPS: ReadonlyArray<{ id: string; en: string; ar: string }> = [
   { id: "pure_awe", en: "Pure Awe", ar: "رهبة خالصة" },

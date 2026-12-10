@@ -3,6 +3,13 @@
 import { useMemo, useState } from "react";
 import { searchGrounded } from "../../lib/search";
 import { useLang } from "../../lib/i18n";
+import { allNavNodes } from "../../lib/router";
+import { formatClock, happeningAt } from "../../lib/scenicProfiles";
+import { useNow } from "../../components/HappeningNowStrip";
+
+const TODAY_RE = /happening|today|right now|schedule|event|اليوم|الآن|يحدث|عرض|فعاليات/i;
+const HOLOLENS_RE = /hololens|holo lens|mixed reality|\bvr\b|\bmr\b|هولولنز|الواقع المختلط|الواقع الافتراضي/i;
+const zoneLabel = new Map(allNavNodes.map((n) => [n.id, n]));
 
 const SAMPLE_QUERIES = [
   { en: "Are the Royal Mummies at GEM?", ar: "هل المومياوات الملكية في المتحف؟" },
@@ -11,6 +18,8 @@ const SAMPLE_QUERIES = [
   { en: "Photography rules", ar: "قواعد التصوير داخل القاعات" },
   { en: "Restaurants and food", ar: "المطاعم والمقاهي" },
   { en: "Tutankhamun mask", ar: "القناع الذهبي لتوت عنخ آمون" },
+  { en: "What is happening today?", ar: "ماذا يحدث اليوم؟" },
+  { en: "Where is HoloLens?", ar: "أين تجربة هولولنز؟" },
 ];
 
 export default function AskPage() {
@@ -25,6 +34,13 @@ export default function AskPage() {
       : SAMPLE_QUERIES[0].en;
 
   const results = useMemo(() => searchGrounded(effectiveQuery, 4), [effectiveQuery]);
+  const now = useNow();
+  const wantsHololens = HOLOLENS_RE.test(effectiveQuery);
+  // Same single source as the home & /journey strips (lib/scenicProfiles TODAY_AT_GEM)
+  const todayHits =
+    now && (wantsHololens || TODAY_RE.test(effectiveQuery))
+      ? happeningAt(now).filter((h) => !wantsHololens || h.event.id === "mr_pyramids")
+      : [];
 
   return (
     <div className="space-y-8">
@@ -71,7 +87,30 @@ export default function AskPage() {
       </div>
 
       <div className="divide-y divide-black/8 gallery-sheet rounded-2xl overflow-hidden">
-        {effectiveQuery.trim().length > 0 && results.length === 0 ? (
+        {todayHits.length > 0 && (
+          <article className="p-5 sm:p-6 space-y-2">
+            <span className="font-mono text-xs font-semibold text-teal uppercase">
+              {t("Today at GEM · live schedule", "اليوم في المتحف · الجدول المباشر")}
+            </span>
+            <ul className="space-y-1.5">
+              {todayHits.map(({ event, nextStartMin, liveNow }) => {
+                const where = event.zoneId ? zoneLabel.get(event.zoneId) : undefined;
+                return (
+                  <li key={event.id} className="text-sm text-stone leading-relaxed">
+                    <span className="font-mono tabular-nums font-semibold text-obsidian me-2">
+                      {liveNow ? t("Now", "الآن") : formatClock(nextStartMin)}
+                    </span>
+                    <strong className="text-obsidian">{t(event.title_en, event.title_ar)}</strong>
+                    {where && t(` — ${where.label_en}`, ` — ${where.label_ar}`)}
+                    {". "}
+                    {t(event.note_en, event.note_ar)}
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        )}
+        {effectiveQuery.trim().length > 0 && results.length === 0 && todayHits.length === 0 ? (
           <div className="p-6 space-y-1.5">
             <h2 className="font-editorial font-bold text-lg text-obsidian">
               {t("Abstention — No Verified Source Match", "امتناع — لا يوجد مصدر موثق مطابق")}
