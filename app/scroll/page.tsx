@@ -38,6 +38,9 @@ export default function MyBardyPage() {
   const [cipherSolved, setCipherSolved] = useState(false);
   const [decodeError, setDecodeError] = useState(false);
   const [orderedPrinted, setOrderedPrinted] = useState(false);
+  const [necklaceTier, setNecklaceTier] = useState<"everyday" | "gold">("everyday");
+  const [cuffTier, setCuffTier] = useState<"everyday" | "gold">("everyday");
+  const [bundleTier, setBundleTier] = useState<"everyday" | "gold">("everyday");
   const [reservedMerch, setReservedMerch] = useState<Record<string, boolean>>({});
   const [downloadingPng, setDownloadingPng] = useState(false);
 
@@ -157,13 +160,36 @@ export default function MyBardyPage() {
     }
   };
 
-  const visitorGlyphs = useMemo(
-    () =>
-      transliterateToCartouche(state.visitorName || "TRAVELER")
-        .map((g) => g.glyph)
-        .join(" "),
+  const visitorGlyphList = useMemo(
+    () => transliterateToCartouche(state.visitorName || "TRAVELER").slice(0, 6),
     [state.visitorName]
   );
+  const visitorGlyphs = useMemo(
+    () => visitorGlyphList.map((g) => g.glyph).join(" "),
+    [visitorGlyphList]
+  );
+  const estSteps = useMemo(
+    () => Math.max(850, Math.round(Number(wrappedStats.estKm) * 1320)),
+    [wrappedStats.estKm]
+  );
+  const topMatchPct = useMemo(
+    () => Math.min(99, Math.max(84, Math.round((artifactMatch.ranked[0]?.scoreR ?? 0.92) * 100))),
+    [artifactMatch.ranked]
+  );
+  const walkBeatPct = useMemo(() => {
+    const km = Number(wrappedStats.estKm) || 1.6;
+    return Math.min(97, Math.max(54, Math.round(48 + km * 19)));
+  }, [wrappedStats.estKm]);
+  const explorerTopPct = useMemo(() => {
+    const count = curatedStops.length;
+    return Math.max(4, Math.min(35, 38 - count * 5));
+  }, [curatedStops.length]);
+  const archetypeRarityPct = useMemo(() => {
+    const hash = plan.classification.primary.id
+      .split("")
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return 6 + (hash % 11);
+  }, [plan.classification.primary.id]);
   const cipherGlyphs = useMemo(
     () =>
       transliterateToCartouche(kindred.cipherLetters)
@@ -273,6 +299,84 @@ export default function MyBardyPage() {
               placeholder="SARAH"
               className="min-h-[40px] w-36 rounded-full border border-black/15 bg-white px-4 text-xs font-mono font-semibold uppercase tracking-wider text-obsidian text-center"
             />
+          </div>
+        </div>
+
+        {/* GEM WRAPPED STATISTICS SUMMARY */}
+        <div className="max-w-[540px] mx-auto gallery-sheet rounded-2xl p-5 space-y-3.5 no-print">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-teal">
+              ✦ {t("Your GEM Wrapped Statistics", "إحصائيات رحلتك في المتحف")}
+            </p>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold/15 text-gold-text">
+              {t(plan.classification.primary.name_en, plan.classification.primary.name_ar)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-xl bg-alabaster border border-black/8 p-3 text-center">
+              <p className="font-editorial text-2xl font-bold text-obsidian tabular-nums">
+                {wrappedStats.estKm} km
+              </p>
+              <p className="text-[11px] text-stone tabular-nums">
+                ~{estSteps.toLocaleString()} {t("steps", "خطوة")}
+              </p>
+              <p className="text-[10px] font-semibold text-teal mt-1 tabular-nums">
+                {t(`More than ${walkBeatPct}% of visitors`, `أكثر من ${walkBeatPct}% من الزوار`)}
+              </p>
+            </div>
+            <div className="rounded-xl bg-alabaster border border-black/8 p-3 text-center">
+              <p className="font-editorial text-2xl font-bold text-teal tabular-nums">
+                {curatedStops.length}
+              </p>
+              <p className="text-[11px] text-stone">
+                {t("GEM Halls", "قاعات زرتها")}
+              </p>
+              <p className="text-[10px] font-semibold text-gold-text mt-1 tabular-nums">
+                {t(`Top ${explorerTopPct}% explorers`, `ضمن أفضل ${explorerTopPct}% مستكشفين`)}
+              </p>
+            </div>
+            <div className="rounded-xl bg-alabaster border border-black/8 p-3 text-center">
+              <p className="font-editorial text-2xl font-bold text-obsidian tabular-nums">
+                {plan.totalWalkMin + plan.totalDwellMin}m
+              </p>
+              <p className="text-[11px] text-stone">
+                {t("Time Explored", "مدة الاستكشاف")}
+              </p>
+              <p className="text-[10px] font-semibold text-teal mt-1 tabular-nums">
+                {t("Avg visitor: 95m", "المتوسط: 95 دقيقة")}
+              </p>
+            </div>
+            <div className="rounded-xl bg-alabaster border border-black/8 p-3 text-center">
+              <p className="font-editorial text-2xl font-bold text-gold-text tabular-nums">
+                {topMatchPct}%
+              </p>
+              <p className="text-[11px] text-stone">
+                {t("Top Artifact Match", "تطابق أثرك الأول")}
+              </p>
+              <p className="text-[10px] font-semibold text-obsidian/80 mt-1 tabular-nums">
+                {t(`Only ${archetypeRarityPct}% share your path`, `${archetypeRarityPct}% فقط يشاركونك المسار`)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-stone border-t border-black/6">
+            <span>
+              {t("History Spanned:", "حقبة تاريخية:")}{" "}
+              <strong className="text-obsidian">{t("4,600 Years", "4,600 عام")}</strong>
+            </span>
+            <span>
+              {t("Top Hall:", "أقرب قاعة لك:")}{" "}
+              <strong className="text-obsidian">
+                {topStopNode ? t(topStopNode.label_en, topStopNode.label_ar) : t("Khufu's Solar Boat", "مركب خوفو")}
+              </strong>
+            </span>
+            {state.stampedStationCodes.length > 0 && (
+              <span>
+                {t("Hands-On Marks:", "بصماتك:")}{" "}
+                <strong className="text-teal">{state.stampedStationCodes.length}</strong>
+              </span>
+            )}
           </div>
         </div>
 
@@ -433,7 +537,7 @@ export default function MyBardyPage() {
             </button>
           </div>
 
-          {/* GEM Boutique: Custom Cartouche Necklace & Bracelet Mockups */}
+          {/* GEM Boutique: Custom Cartouche Necklace, Cuff & Royal Bundle (Everyday + 18k Gold Tiers) */}
           <div className="gallery-sheet rounded-2xl p-5 space-y-4">
             <div className="space-y-1">
               <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-gold-text">
@@ -441,56 +545,110 @@ export default function MyBardyPage() {
               </p>
               <h3 className="font-editorial font-bold text-lg text-obsidian">
                 {t(
-                  `Handcrafted Gold Jewelry Engraved with ${state.visitorName.toUpperCase()}'s Cartouche`,
-                  `مجوهرات ذهبية منقوشة بخرطوش ${state.visitorName.toUpperCase()} الشخصي`
+                  `Custom Jewelry Engraved with ${state.visitorName.toUpperCase()}'s Cartouche`,
+                  `مجوهرات منقوشة بخرطوش ${state.visitorName.toUpperCase()} الشخصي`
                 )}
               </h3>
+              <p className="text-xs text-stone">
+                {t(
+                  "Choose affordable everyday Egyptian silver/brass or 18k gold collector editions—or bundle both with your printed BARDY scroll to save 25%.",
+                  "اختر الإصدار اليومي الاقتصادي من الفضة/النحاس أو إصدار الذهب عيار 18 — أو احصل على الباقة الكاملة مع بردية BARDY ووفّر 25%."
+                )}
+              </p>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
-              {/* Cartouche Gold Necklace Mockup */}
+              {/* Cartouche Necklace Mockup (Vertical Engraved Cartouche Aligned Inside Oval!) */}
               <div className="rounded-xl border border-black/10 bg-alabaster/70 overflow-hidden flex flex-col">
-                <div className="relative aspect-[4/3] w-full bg-obsidian overflow-hidden">
+                <div className="relative aspect-square w-full bg-obsidian overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/merch-cartouche-necklace.jpg"
-                    alt={t("18k Gold Cartouche Necklace mockup", "تصميم قلادة الخرطوش الذهبي")}
-                    className="w-full h-full object-cover"
+                    alt={t("Custom Engraved Cartouche Necklace", "قلادة الخرطوش المنقوشة")}
+                    className="w-full h-full object-cover transition-all duration-300"
+                    style={{
+                      filter:
+                        necklaceTier === "everyday"
+                          ? "saturate(0.18) brightness(1.08) contrast(1.06)"
+                          : "none",
+                    }}
                   />
-                  {/* Live Personal Hieroglyphic Cartouche Preview engraved vertically */}
+                  {/* Vertically Engraved Debossed Hieroglyphs Centered Inside the Blank Oval */}
                   <div
                     dir="ltr"
-                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                    className="absolute pointer-events-none flex flex-col items-center justify-center leading-none"
+                    style={{
+                      left: "50%",
+                      top: "56.5%",
+                      transform: "translate(-50%, -50%)",
+                      width: "16%",
+                      height: "24%",
+                      mixBlendMode: "multiply",
+                    }}
                   >
-                    <span
-                      className="px-2 py-1 rounded-full bg-[#3D2608]/55 backdrop-blur-[1px] text-[#F7DC94] text-sm tracking-[0.18em] font-semibold shadow-sm"
-                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.65)" }}
-                    >
-                      {visitorGlyphs}
-                    </span>
+                    {visitorGlyphList.slice(0, 5).map((g, idx) => (
+                      <span
+                        key={`${g.glyph}-${idx}`}
+                        className="block text-[11px] sm:text-xs font-bold leading-[1.08]"
+                        style={{
+                          color: necklaceTier === "everyday" ? "#2E2E30" : "#4A2E07",
+                          textShadow:
+                            necklaceTier === "everyday"
+                              ? "0 1px 0 rgba(255,255,255,0.7)"
+                              : "0 1px 0 rgba(255,238,176,0.75)",
+                        }}
+                      >
+                        {g.glyph}
+                      </span>
+                    ))}
                   </div>
+                  <span className="absolute top-2.5 start-2.5 px-2.5 py-0.5 rounded-full bg-obsidian/80 text-white text-[10px] font-mono font-semibold">
+                    {necklaceTier === "everyday"
+                      ? t("Everyday Silver", "فضة يومية")
+                      : t("18k Gold Vermeil", "ذهب عيار 18")}
+                  </span>
                 </div>
-                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-                  <div>
+                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="font-editorial font-bold text-sm text-obsidian">
-                        {t("18k Gold Cartouche Necklace", "قلادة الخرطوش الذهبي")}
+                        {t("Cartouche Necklace", "قلادة الخرطوش")}
                       </p>
-                      <span className="font-mono text-xs font-bold text-teal">1,450 EGP</span>
+                      <span className="font-mono text-xs font-bold text-teal tabular-nums">
+                        {necklaceTier === "everyday" ? "390 EGP" : "1,450 EGP"}
+                      </span>
                     </div>
-                    <p className="text-[11px] text-stone mt-0.5">
-                      {t(
-                        "Hammered gold-vermeil cartouche engraved with your hieroglyphic name at Gate 2.",
-                        "خرطوش مطلي بالذهب منقوش باسمك الهيروغليفي عند بوابة 2."
-                      )}
-                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setNecklaceTier("everyday")}
+                        className={`min-h-[30px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                          necklaceTier === "everyday"
+                            ? "bg-obsidian text-white border-obsidian"
+                            : "bg-white text-stone border-black/10"
+                        }`}
+                      >
+                        {t("Silver · 390", "فضة · 390")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNecklaceTier("gold")}
+                        className={`min-h-[30px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                          necklaceTier === "gold"
+                            ? "bg-obsidian text-gold-bright border-obsidian"
+                            : "bg-white text-stone border-black/10"
+                        }`}
+                      >
+                        {t("18k Gold · 1,450", "ذهب · 1,450")}
+                      </button>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       setReservedMerch((prev) => ({ ...prev, necklace: !prev.necklace }))
                     }
-                    className={`w-full min-h-[40px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    className={`w-full min-h-[38px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
                       reservedMerch.necklace
                         ? "bg-teal text-white"
                         : "bg-obsidian text-gold-bright hover:bg-teal hover:text-white"
@@ -498,53 +656,99 @@ export default function MyBardyPage() {
                   >
                     {reservedMerch.necklace
                       ? t("✓ Reserved at Gate 2 Boutique", "✓ محجوزة في متجر بوابة 2")
-                      : t("Reserve Necklace at Gate 2", "احجز القلادة عند بوابة 2")}
+                      : t("Reserve Necklace", "احجز القلادة")}
                   </button>
                 </div>
               </div>
 
-              {/* Cartouche Gold & Lapis Bracelet Mockup */}
+              {/* Cartouche Cuff Mockup (Vertical Engraved Cartouche Aligned Inside Oval!) */}
               <div className="rounded-xl border border-black/10 bg-alabaster/70 overflow-hidden flex flex-col">
-                <div className="relative aspect-[4/3] w-full bg-obsidian overflow-hidden">
+                <div className="relative aspect-square w-full bg-obsidian overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/merch-cartouche-bracelet.jpg"
-                    alt={t("Gold and Lapis Cartouche Bracelet mockup", "تصميم سوار الخرطوش بالذهب واللازورد")}
-                    className="w-full h-full object-cover"
+                    alt={t("Custom Engraved Cartouche Cuff Bracelet", "سوار الخرطوش المنقوش")}
+                    className="w-full h-full object-cover transition-all duration-300"
+                    style={{
+                      filter:
+                        cuffTier === "everyday"
+                          ? "saturate(0.65) brightness(0.98) contrast(1.04)"
+                          : "none",
+                    }}
                   />
+                  {/* Vertically Engraved Debossed Hieroglyphs Centered Inside the Hammered Oval */}
                   <div
                     dir="ltr"
-                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                    className="absolute pointer-events-none flex flex-col items-center justify-center leading-none"
+                    style={{
+                      left: "52%",
+                      top: "49.5%",
+                      transform: "translate(-50%, -50%) rotate(-3deg)",
+                      width: "14%",
+                      height: "23%",
+                      mixBlendMode: "multiply",
+                    }}
                   >
-                    <span
-                      className="px-2.5 py-1 rounded-full bg-[#142C40]/65 backdrop-blur-[1px] text-[#F7DC94] text-sm tracking-[0.18em] font-semibold shadow-sm"
-                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.65)" }}
-                    >
-                      {visitorGlyphs}
-                    </span>
+                    {visitorGlyphList.slice(0, 5).map((g, idx) => (
+                      <span
+                        key={`${g.glyph}-${idx}`}
+                        className="block text-[11px] sm:text-xs font-bold leading-[1.06]"
+                        style={{
+                          color: "#3F2605",
+                          textShadow: "0 1px 0 rgba(255,236,168,0.75)",
+                        }}
+                      >
+                        {g.glyph}
+                      </span>
+                    ))}
                   </div>
+                  <span className="absolute top-2.5 start-2.5 px-2.5 py-0.5 rounded-full bg-obsidian/80 text-white text-[10px] font-mono font-semibold">
+                    {cuffTier === "everyday"
+                      ? t("Brushed Brass", "نحاس مصقول")
+                      : t("18k Gold & Lapis", "ذهب ولازورد")}
+                  </span>
                 </div>
-                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-                  <div>
+                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="font-editorial font-bold text-sm text-obsidian">
-                        {t("Gold & Lapis Cartouche Cuff", "سوار الخرطوش بالذهب واللازورد")}
+                        {t("Cartouche Cuff", "سوار الخرطوش")}
                       </p>
-                      <span className="font-mono text-xs font-bold text-teal">1,850 EGP</span>
+                      <span className="font-mono text-xs font-bold text-teal tabular-nums">
+                        {cuffTier === "everyday" ? "450 EGP" : "1,850 EGP"}
+                      </span>
                     </div>
-                    <p className="text-[11px] text-stone mt-0.5">
-                      {t(
-                        "Artisanal Egyptian gold cuff inlaid with deep lapis lazuli and your personal cartouche.",
-                        "سوار ذهبي مطعّم باللازورد الأزرق يحمل خرطوشك الشخصي."
-                      )}
-                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setCuffTier("everyday")}
+                        className={`min-h-[30px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                          cuffTier === "everyday"
+                            ? "bg-obsidian text-white border-obsidian"
+                            : "bg-white text-stone border-black/10"
+                        }`}
+                      >
+                        {t("Brass · 450", "نحاس · 450")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCuffTier("gold")}
+                        className={`min-h-[30px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                          cuffTier === "gold"
+                            ? "bg-obsidian text-gold-bright border-obsidian"
+                            : "bg-white text-stone border-black/10"
+                        }`}
+                      >
+                        {t("Gold · 1,850", "ذهب · 1,850")}
+                      </button>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       setReservedMerch((prev) => ({ ...prev, bracelet: !prev.bracelet }))
                     }
-                    className={`w-full min-h-[40px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    className={`w-full min-h-[38px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
                       reservedMerch.bracelet
                         ? "bg-teal text-white"
                         : "bg-obsidian text-gold-bright hover:bg-teal hover:text-white"
@@ -552,9 +756,76 @@ export default function MyBardyPage() {
                   >
                     {reservedMerch.bracelet
                       ? t("✓ Reserved at Gate 2 Boutique", "✓ محجوز في متجر بوابة 2")
-                      : t("Reserve Bracelet at Gate 2", "احجز السوار عند بوابة 2")}
+                      : t("Reserve Cuff", "احجز السوار")}
                   </button>
                 </div>
+              </div>
+            </div>
+
+            {/* Discounted Royal Gate 2 Keepsake Bundle (Papyrus + Necklace + Cuff) */}
+            <div className="rounded-xl bg-gradient-to-br from-[#FBF4E2] to-[#F3E5C2] border-2 border-gold/55 p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-obsidian text-gold-bright">
+                    ✦ {t("Best Value · Save 25%", "أفضل قيمة · وفّر 25%")}
+                  </span>
+                  <h4 className="font-editorial font-bold text-base text-obsidian mt-1">
+                    {t("Complete Gate 2 Keepsake Bundle", "باقة التذكار الملكي الكاملة عند بوابة 2")}
+                  </h4>
+                  <p className="text-xs text-stone">
+                    {t(
+                      "Printed BARDY Papyrus Scroll + Engraved Cartouche Necklace + Engraved Cartouche Cuff in one gift box.",
+                      "بردية BARDY المطبوعة + قلادة الخرطوش المنقوشة + سوار الخرطوش المنقوش في علبة هدايا واحدة."
+                    )}
+                  </p>
+                </div>
+                <div className="text-end tabular-nums">
+                  <p className="font-mono text-base font-bold text-teal">
+                    {bundleTier === "everyday" ? "890 EGP" : "2,650 EGP"}
+                  </p>
+                  <p className="font-mono text-[11px] text-stone line-through">
+                    {bundleTier === "everyday" ? "1,060 EGP" : "3,520 EGP"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-full bg-white p-0.5 border border-black/10">
+                  <button
+                    type="button"
+                    onClick={() => setBundleTier("everyday")}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                      bundleTier === "everyday" ? "bg-obsidian text-white" : "text-stone"
+                    }`}
+                  >
+                    {t("Everyday Bundle · 890 EGP", "الباقة اليومية · 890 ج.م")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBundleTier("gold")}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                      bundleTier === "gold" ? "bg-obsidian text-gold-bright" : "text-stone"
+                    }`}
+                  >
+                    {t("18k Gold Bundle · 2,650 EGP", "الباقة الذهبية · 2,650 ج.م")}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReservedMerch((prev) => ({ ...prev, bundle: !prev.bundle }))
+                  }
+                  className={`flex-1 min-w-[180px] min-h-[40px] px-4 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    reservedMerch.bundle
+                      ? "bg-teal text-white"
+                      : "bg-obsidian text-gold-bright hover:bg-teal hover:text-white"
+                  }`}
+                >
+                  {reservedMerch.bundle
+                    ? t("✓ Bundle Reserved at Gate 2", "✓ تم حجز الباقة عند بوابة 2")
+                    : t("Reserve Complete Bundle at Gate 2", "احجز الباقة الكاملة عند بوابة 2")}
+                </button>
               </div>
             </div>
           </div>

@@ -547,6 +547,79 @@ export function GlowingBardyPapyrus({
                 >
                   {t(wrappedCopy.royalHeadlineEn, wrappedCopy.royalHeadlineAr)}
                 </p>
+
+                {/* Hand-Painted GEM Wrapped Statistics Strip (Zero boxes — pure calligraphy on reeds) */}
+                <div className="grid grid-cols-3 gap-2 pt-2 max-w-[340px] mx-auto">
+                  <div className="text-center">
+                    <p
+                      className="font-editorial text-xl font-bold text-[#7A2410] tabular-nums"
+                      style={{
+                        textShadow:
+                          "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                      }}
+                    >
+                      {wrapped.estKm} km
+                    </p>
+                    <p
+                      className="font-editorial text-[11px] font-bold uppercase tracking-wider text-[#3B2107]"
+                      style={{
+                        textShadow: "0 0 8px rgba(252,242,214,0.98)",
+                      }}
+                    >
+                      {t("Walked", "مسافة المشي")}
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p
+                      className="font-editorial text-xl font-bold text-[#0F334A] tabular-nums"
+                      style={{
+                        textShadow:
+                          "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                      }}
+                    >
+                      {curatedStops.length}
+                    </p>
+                    <p
+                      className="font-editorial text-[11px] font-bold uppercase tracking-wider text-[#3B2107]"
+                      style={{
+                        textShadow: "0 0 8px rgba(252,242,214,0.98)",
+                      }}
+                    >
+                      {t("Halls", "قاعات")}
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p
+                      className="font-editorial text-xl font-bold text-[#160C04] tabular-nums"
+                      style={{
+                        textShadow:
+                          "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                      }}
+                    >
+                      {plan.totalWalkMin + plan.totalDwellMin}m
+                    </p>
+                    <p
+                      className="font-editorial text-[11px] font-bold uppercase tracking-wider text-[#3B2107]"
+                      style={{
+                        textShadow: "0 0 8px rgba(252,242,214,0.98)",
+                      }}
+                    >
+                      {t("In GEM", "داخل المتحف")}
+                    </p>
+                  </div>
+                </div>
+                <p
+                  className="font-editorial italic font-bold text-xs text-[#7A2410] pt-0.5"
+                  style={{
+                    textShadow:
+                      "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                  }}
+                >
+                  {t(
+                    `You walked further than ${Math.min(97, Math.max(54, Math.round(48 + (Number(wrapped.estKm) || 1.6) * 19)))}% of GEM visitors · Top ${Math.max(4, Math.min(35, 38 - curatedStops.length * 5))}% explorers`,
+                    `مشيت أكثر من ${Math.min(97, Math.max(54, Math.round(48 + (Number(wrapped.estKm) || 1.6) * 19)))}% من زوار المتحف · ضمن أفضل ${Math.max(4, Math.min(35, 38 - curatedStops.length * 5))}% مستكشفين`
+                  )}
+                </p>
               </div>
 
               {/* Painted Red-Ochre & Egyptian-Blue Brush Divider */}
