@@ -2,6 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useLang } from "../lib/i18n";
+import { useBardySession } from "../lib/scrollStore";
+import {
+  buildUberDeepLink,
+  computeReturnTimeFromSlot,
+} from "../lib/egyptNextDestinations";
 
 interface AreaOption {
   id: string;
@@ -140,7 +145,10 @@ const CAIRO_AREAS: AreaOption[] = [
   },
 ];
 
-function matchCairoArea(rawQuery: string): { area: AreaOption; isCustomEstimate: boolean } {
+const PICKUP_TIME_PRESETS_TO_GEM = ["09:00 AM", "10:00 AM", "01:00 PM", "04:45 PM"];
+const PICKUP_TIME_PRESETS_FROM_GEM = ["12:30 PM", "02:00 PM", "04:30 PM", "07:30 PM"];
+
+export function matchCairoArea(rawQuery: string): { area: AreaOption; isCustomEstimate: boolean } {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return { area: CAIRO_AREAS[0], isCustomEstimate: false };
 
@@ -154,7 +162,6 @@ function matchCairoArea(rawQuery: string): { area: AreaOption; isCustomEstimate:
     }
   }
 
-  // Deterministic sensible Greater Cairo fallback for any custom typed hotel/street
   return {
     area: {
       id: "custom",
@@ -181,19 +188,79 @@ interface TransitGuideCardProps {
 
 export function TransitGuideCard({ direction }: TransitGuideCardProps) {
   const { t } = useLang();
-  const [typedArea, setTypedArea] = useState("Downtown / Tahrir");
+  const { state, plan, scheduleUberRide, cancelScheduledUber } = useBardySession();
   const isToGem = direction === "to_gem";
-  const listId = `cairo-areas-${direction}`;
+  const scheduledRide = isToGem ? state.scheduledArrivalUber : state.scheduledReturnUber;
 
+  const [typedArea, setTypedArea] = useState(
+    scheduledRide?.placeLabel ||
+      state.scheduledArrivalUber?.placeLabel ||
+      "Downtown / Tahrir"
+  );
+  const [dateChoice, setDateChoice] = useState<"Today" | "Tomorrow">(
+    (scheduledRide?.dateLabel as "Today" | "Tomorrow") ||
+      (state.bookedTicket?.visitDate as "Today" | "Tomorrow") ||
+      "Today"
+  );
+  const [pickupTime, setPickupTime] = useState(
+    scheduledRide?.pickupTime ||
+      (isToGem
+        ? "09:45 AM"
+        : computeReturnTimeFromSlot(
+            state.bookedTicket?.entrySlot ?? "10:30 AM",
+            plan.totalWalkMin + plan.totalDwellMin
+          ))
+  );
+  const [autoScheduleReturn, setAutoScheduleReturn] = useState(true);
+
+  const listId = `cairo-areas-${direction}`;
   const { area, isCustomEstimate } = useMemo(
     () => matchCairoArea(typedArea),
     [typedArea]
   );
 
-  const encodedPlace = encodeURIComponent(typedArea.trim() || "Cairo");
-  const uberUrl = isToGem
-    ? `https://m.uber.com/ul/?action=setPickup&dropoff[latitude]=29.9943&dropoff[longitude]=31.1187&dropoff[nickname]=Grand%20Egyptian%20Museum%20Gate%202`
-    : `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=29.9943&pickup[longitude]=31.1187&pickup[nickname]=GEM%20Gate%202%20Official%20Pickup&dropoff[formatted_address]=${encodedPlace}%2C%20Cairo%2C%20Egypt`;
+  const placeClean = typedArea.trim() || "Downtown / Tahrir";
+  const uberUrl = buildUberDeepLink({
+    direction,
+    placeLabel: placeClean,
+  });
+
+  const autoReturnTime = computeReturnTimeFromSlot(
+    pickupTime,
+    plan.totalWalkMin + plan.totalDwellMin + 30
+  );
+
+  const handleScheduleAdvance = () => {
+    scheduleUberRide({
+      direction,
+      placeLabel: placeClean,
+      dateLabel: dateChoice,
+      pickupTime,
+      estimatedFareEgp: area.uberEgp,
+      estimatedFareUsd: area.uberUsd,
+      estimatedDuration: area.uberMin,
+      uberReserveUrl: uberUrl,
+    });
+
+    // When booking arrival to GEM, optionally lock in their return Uber in advance at the exact same tap!
+    if (isToGem && autoScheduleReturn) {
+      scheduleUberRide({
+        direction: "from_gem",
+        placeLabel: placeClean,
+        dateLabel: dateChoice,
+        pickupTime: autoReturnTime,
+        estimatedFareEgp: area.uberEgp,
+        estimatedFareUsd: area.uberUsd,
+        estimatedDuration: area.uberMin,
+        uberReserveUrl: buildUberDeepLink({
+          direction: "from_gem",
+          placeLabel: placeClean,
+        }),
+      });
+    }
+  };
+
+  const presets = isToGem ? PICKUP_TIME_PRESETS_TO_GEM : PICKUP_TIME_PRESETS_FROM_GEM;
 
   return (
     <div className="rounded-2xl bg-alabaster/90 border border-black/10 p-5 space-y-4">
@@ -201,17 +268,22 @@ export function TransitGuideCard({ direction }: TransitGuideCardProps) {
         <div>
           <h3 className="font-editorial text-lg font-bold text-obsidian">
             {isToGem
-              ? t("Getting to GEM Gate 2 (Uber & Cairo Metro)", "الوصول إلى بوابة 2 (أوبر ومترو القاهرة)")
-              : t("Leaving GEM Gate 2 (Uber & Cairo Metro)", "المغادرة من بوابة 2 (أوبر ومترو القاهرة)")}
+              ? t("Book Your Uber to GEM in Advance (+ Return Ride)", "احجز أوبر للمتحف مقدماً (+ رحلة العودة)")
+              : t("Your Advance Return Uber from GEM Gate 2", "رحلة أوبر العودة المحجوزة مقدماً من بوابة 2")}
           </h3>
           <p className="text-xs text-stone">
             {isToGem
-              ? t("Type your hotel, street, or Cairo area for instant fare estimates:", "اكتب اسم فندقك أو منطقتك في القاهرة لحساب التكلفة فوراً:")
-              : t("Type your hotel, street, or destination area to estimate your ride back:", "اكتب فندقك أو وجهتك للعودة من بوابة 2:")}
+              ? t(
+                  "Schedule your pickup to Gate 2 in advance—and automatically lock in your return Uber for when your walk finishes.",
+                  "احجز توصيلتك لبوابة 2 مقدماً — وثبّت رحلة العودة تلقائياً بمجرد انتهاء جولتك."
+                )
+              : t(
+                  "Scheduled at Gate 2 (Remayah Sq) pickup bay. Edit your destination or time anytime.",
+                  "مجدولة عند موقف أوبر بوابة 2 (ميدان الرماية). يمكنك تعديل الوجهة أو الوقت في أي لحظة."
+                )}
           </p>
         </div>
 
-        {/* Freely Typeable Area / Hotel Input with Autocomplete Datalist */}
         <label className="flex items-center gap-2 text-xs w-full sm:w-auto">
           <span className="font-semibold text-stone shrink-0">
             {isToGem ? t("From:", "من:") : t("To:", "إلى:")}
@@ -235,6 +307,53 @@ export function TransitGuideCard({ direction }: TransitGuideCardProps) {
         </label>
       </div>
 
+      {/* Confirmed Advance Uber Reservation Banner (Persisted Across /, /journey, /scroll) */}
+      {scheduledRide && (
+        <div className="rounded-xl bg-teal/10 border border-teal/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold text-teal flex items-center gap-1.5">
+              <span>✓</span>
+              <span>
+                {isToGem
+                  ? t("Arrival Uber Scheduled in Advance", "تم جدولة أوبر الوصول مقدماً")
+                  : t("Return Uber Scheduled in Advance", "تم جدولة أوبر العودة مقدماً")}
+              </span>
+              <span className="font-mono text-[11px] bg-white/80 px-2 py-0.5 rounded-full text-obsidian">
+                {scheduledRide.bookingRef}
+              </span>
+            </p>
+            <p className="text-xs text-obsidian font-medium tabular-nums">
+              {isToGem
+                ? t(
+                    `${scheduledRide.placeLabel} → GEM Gate 2 · ${scheduledRide.dateLabel} at ${scheduledRide.pickupTime} · ${scheduledRide.estimatedFareEgp}`,
+                    `${scheduledRide.placeLabel} ← بوابة 2 · ${scheduledRide.dateLabel} الساعة ${scheduledRide.pickupTime} · ${scheduledRide.estimatedFareEgp}`
+                  )
+                : t(
+                    `GEM Gate 2 → ${scheduledRide.placeLabel} · ${scheduledRide.dateLabel} at ${scheduledRide.pickupTime} · ${scheduledRide.estimatedFareEgp}`,
+                    `بوابة 2 ← ${scheduledRide.placeLabel} · ${scheduledRide.dateLabel} الساعة ${scheduledRide.pickupTime} · ${scheduledRide.estimatedFareEgp}`
+                  )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href={scheduledRide.uberReserveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="min-h-[34px] px-3.5 rounded-full bg-obsidian text-white hover:bg-teal text-xs font-semibold flex items-center"
+            >
+              {t("Open in Uber Reserve →", "افتح في أوبر ←")}
+            </a>
+            <button
+              type="button"
+              onClick={() => cancelScheduledUber(direction)}
+              className="min-h-[34px] px-2.5 text-[11px] font-semibold text-stone hover:text-terracotta underline cursor-pointer"
+            >
+              {t("Cancel", "إلغاء")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Quick 1-Tap Popular Cairo Area Chips */}
       <div className="flex flex-wrap gap-1.5">
         {CAIRO_AREAS.slice(0, 6).map((a) => {
@@ -257,13 +376,77 @@ export function TransitGuideCard({ direction }: TransitGuideCardProps) {
         })}
       </div>
 
+      {/* Advance Pickup Date & Time Picker */}
+      <div className="rounded-xl bg-white border border-black/10 p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-obsidian">
+            {t("Schedule Pickup Date & Time", "اختر يوم ووقت الرحلة مقدماً")}
+          </span>
+          <div className="inline-flex rounded-full bg-alabaster p-0.5 border border-black/10">
+            {(["Today", "Tomorrow"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDateChoice(d)}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                  dateChoice === d ? "bg-obsidian text-white" : "text-stone"
+                }`}
+              >
+                {d === "Today" ? t("Today", "اليوم") : t("Tomorrow", "غداً")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {presets.map((slot) => (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => setPickupTime(slot)}
+              className={`min-h-[32px] px-3 rounded-full text-[11px] font-semibold border cursor-pointer tabular-nums ${
+                pickupTime === slot
+                  ? "bg-teal text-white border-teal"
+                  : "bg-alabaster text-obsidian border-black/10 hover:border-obsidian/40"
+              }`}
+            >
+              {slot}
+            </button>
+          ))}
+          <input
+            type="text"
+            aria-label={t("Custom pickup time", "وقت مخصص")}
+            value={pickupTime}
+            onChange={(e) => setPickupTime(e.target.value)}
+            className="w-24 min-h-[32px] rounded-full bg-alabaster border border-black/15 px-3 text-[11px] font-mono font-semibold text-obsidian text-center"
+          />
+        </div>
+
+        {isToGem && (
+          <label className="flex items-center gap-2 text-xs text-obsidian pt-1 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoScheduleReturn}
+              onChange={(e) => setAutoScheduleReturn(e.target.checked)}
+              className="w-4 h-4 accent-teal cursor-pointer"
+            />
+            <span>
+              {t(
+                `Also schedule my Return Uber from Gate 2 in advance (${autoReturnTime})`,
+                `جدولة أوبر العودة من بوابة 2 مقدماً أيضاً (${autoReturnTime})`
+              )}
+            </span>
+          </label>
+        )}
+      </div>
+
       <div className="grid md:grid-cols-2 gap-3.5">
-        {/* Option 1: Uber / Careem with Live Estimated Fare */}
+        {/* Option 1: Advance Uber Reserve with Live Estimated Fare */}
         <div className="rounded-xl bg-white border border-black/10 p-4 flex flex-col justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-obsidian uppercase tracking-wide">
-                {t("Uber / Careem Direct", "أوبر / كريم مباشر")}
+                {t("Uber Reserve · Book in Advance", "أوبر ريزيرف · حجز مسبق")}
               </span>
               <span className="font-mono text-xs font-bold text-teal bg-teal/10 px-2.5 py-0.5 rounded-full tabular-nums">
                 {area.uberEgp} ({area.uberUsd})
@@ -272,25 +455,36 @@ export function TransitGuideCard({ direction }: TransitGuideCardProps) {
             <p className="text-xs text-stone tabular-nums">
               {isCustomEstimate
                 ? t(
-                    `Greater Cairo estimate for "${typedArea.trim()}" · ${area.uberMin} · Official Gate 2 bay.`,
-                    `تقدير القاهرة الكبرى لـ «${typedArea.trim()}» · ${area.uberMin} · بوابة 2 الرسمية.`
+                    `Greater Cairo estimate for "${placeClean}" · ${area.uberMin} · Official Gate 2 bay.`,
+                    `تقدير القاهرة الكبرى لـ «${placeClean}» · ${area.uberMin} · بوابة 2 الرسمية.`
                   )
                 : t(
-                    `Estimated drive: ${area.uberMin} · Official Gate 2 drop-off lane.`,
+                    `Estimated drive: ${area.uberMin} · Official Gate 2 drop-off & pickup lane.`,
                     `الوقت المتوقع: ${area.uberMin} · حارة بوابة 2 الرسمية.`
                   )}
             </p>
           </div>
-          <a
-            href={uberUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="min-h-[42px] px-4 rounded-full bg-obsidian text-white hover:bg-teal text-xs font-semibold flex items-center justify-center"
-          >
-            {isToGem
-              ? t("Open Uber to Gate 2 →", "افتح أوبر إلى بوابة 2 ←")
-              : t(`Open Uber to ${typedArea.trim() || "Hotel"} →`, `افتح أوبر إلى ${typedArea.trim() || "الفندق"} ←`)}
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleScheduleAdvance}
+              className="flex-1 min-h-[42px] px-4 rounded-full bg-teal text-white hover:bg-obsidian text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {scheduledRide
+                ? t("Update Advance Booking ✓", "تحديث الحجز المسبق ✓")
+                : isToGem && autoScheduleReturn
+                ? t("Schedule Both Ubers in Advance", "حجز الذهاب والعودة مقدماً")
+                : t(`Schedule Uber (${pickupTime})`, `احجز أوبر (${pickupTime})`)}
+            </button>
+            <a
+              href={uberUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="min-h-[42px] px-4 rounded-full bg-obsidian text-white hover:bg-teal text-xs font-semibold flex items-center justify-center"
+            >
+              {t("Uber App →", "تطبيق أوبر ←")}
+            </a>
+          </div>
         </div>
 
         {/* Option 2: Cairo Metro Alternative */}

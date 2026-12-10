@@ -18,7 +18,11 @@ import { getZonePhoto } from "../lib/zonePhotos";
 import { SCENIC_ZONE_META, TODAY_AT_GEM } from "../lib/scenicProfiles";
 import { matchKindredPharaoh } from "../lib/hieroglyphs";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
-import { TransitGuideCard } from "../components/TransitGuideCard";
+import { TransitGuideCard, matchCairoArea } from "../components/TransitGuideCard";
+import {
+  buildUberDeepLink,
+  computeReturnTimeFromSlot,
+} from "../lib/egyptNextDestinations";
 
 const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
 
@@ -129,6 +133,7 @@ export default function TicketAndPathPage() {
     signOutGoogle,
     confirmTicketBooking,
     clearTicketBooking,
+    scheduleUberRide,
     setVisitorName,
     setPersonalMirror,
     updateInput,
@@ -139,6 +144,8 @@ export default function TicketAndPathPage() {
   const [ticketSlot, setTicketSlot] = useState("10:30 AM");
   const [quantity, setQuantity] = useState(1);
   const [includePrintedScroll, setIncludePrintedScroll] = useState(false);
+  const [autoScheduleReturnUber, setAutoScheduleReturnUber] = useState(true);
+  const [returnPickupArea, setReturnPickupArea] = useState("Downtown / Tahrir");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("apple_pay");
   const [paying, setPaying] = useState(false);
@@ -264,6 +271,25 @@ export default function TicketAndPathPage() {
     });
     setDraftState(null);
     setProfileSubmitted(true);
+    // Schedule return Uber in advance from the moment they sign up if enabled
+    if (autoScheduleReturnUber && !state.scheduledReturnUber) {
+      const place = returnPickupArea.trim() || "Downtown / Tahrir";
+      const { area } = matchCairoArea(place);
+      const returnTime = computeReturnTimeFromSlot(ticketSlot, activeDraft.timeBudget);
+      scheduleUberRide({
+        direction: "from_gem",
+        placeLabel: place,
+        dateLabel: visitDate,
+        pickupTime: returnTime,
+        estimatedFareEgp: area.uberEgp,
+        estimatedFareUsd: area.uberUsd,
+        estimatedDuration: area.uberMin,
+        uberReserveUrl: buildUberDeepLink({
+          direction: "from_gem",
+          placeLabel: place,
+        }),
+      });
+    }
     matrixSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -296,6 +322,27 @@ export default function TicketAndPathPage() {
         paymentMethod,
         totalEgp,
       });
+      if (autoScheduleReturnUber) {
+        const place = returnPickupArea.trim() || "Downtown / Tahrir";
+        const { area } = matchCairoArea(place);
+        const returnTime = computeReturnTimeFromSlot(
+          ticketSlot,
+          state.input.timeBudgetMin
+        );
+        scheduleUberRide({
+          direction: "from_gem",
+          placeLabel: place,
+          dateLabel: visitDate,
+          pickupTime: returnTime,
+          estimatedFareEgp: area.uberEgp,
+          estimatedFareUsd: area.uberUsd,
+          estimatedDuration: area.uberMin,
+          uberReserveUrl: buildUberDeepLink({
+            direction: "from_gem",
+            placeLabel: place,
+          }),
+        });
+      }
       setPaying(false);
       setCheckoutOpen(false);
     }, 450);
@@ -362,6 +409,15 @@ export default function TicketAndPathPage() {
                   <p className="font-mono text-xs text-stone">
                     {t("Ref:", "رقم الحجز:")} <strong className="text-obsidian">{booked.bookingCode}</strong>
                   </p>
+                  {state.scheduledReturnUber && (
+                    <p className="text-xs font-semibold text-teal bg-teal/10 border border-teal/25 rounded-lg px-2.5 py-1.5 inline-block tabular-nums">
+                      🚗{" "}
+                      {t(
+                        `Return Uber Reserved (${state.scheduledReturnUber.bookingRef}): Gate 2 → ${state.scheduledReturnUber.placeLabel} at ${state.scheduledReturnUber.pickupTime}`,
+                        `أوبر العودة محجوز (${state.scheduledReturnUber.bookingRef}): بوابة 2 ← ${state.scheduledReturnUber.placeLabel} الساعة ${state.scheduledReturnUber.pickupTime}`
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <Gate2QrSvg code={booked.bookingCode} />
@@ -496,6 +552,39 @@ export default function TicketAndPathPage() {
                         {t("Pre-reserve Printed BARDY (+220 EGP)", "حجز بردية BARDY المطبوعة (+220 ج.م)")}
                       </span>
                     </label>
+                  </div>
+
+                  {/* Advance Return Uber Lock-In Right From Signup */}
+                  <div className="rounded-xl bg-teal/8 border border-teal/25 p-3 space-y-2">
+                    <label className="flex items-start gap-2 text-xs text-obsidian cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoScheduleReturnUber}
+                        onChange={(e) => setAutoScheduleReturnUber(e.target.checked)}
+                        className="w-4 h-4 mt-0.5 accent-teal cursor-pointer shrink-0"
+                      />
+                      <span>
+                        <strong className="text-teal">
+                          {t("Schedule my Return Uber in advance", "جدولة أوبر العودة مقدماً")}
+                        </strong>{" "}
+                        {t(
+                          `(Gate 2 pickup at ${computeReturnTimeFromSlot(ticketSlot, activeDraft.timeBudget)})`,
+                          `(من بوابة 2 الساعة ${computeReturnTimeFromSlot(ticketSlot, activeDraft.timeBudget)})`
+                        )}
+                      </span>
+                    </label>
+                    {autoScheduleReturnUber && (
+                      <input
+                        type="text"
+                        value={returnPickupArea}
+                        onChange={(e) => setReturnPickupArea(e.target.value)}
+                        placeholder={t(
+                          "Return hotel or Cairo area (e.g. Downtown / Zamalek)",
+                          "فندقك أو منطقتك للعودة (مثلاً: وسط البلد / الزمالك)"
+                        )}
+                        className="w-full min-h-[36px] rounded-lg bg-white border border-black/12 px-3 text-xs font-medium text-obsidian"
+                      />
+                    )}
                   </div>
                 </div>
               </div>

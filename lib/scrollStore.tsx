@@ -79,6 +79,19 @@ export interface CrewMemberState {
   verifiedAtMs: number | null;
 }
 
+export interface ScheduledUberRide {
+  bookingRef: string;
+  direction: "to_gem" | "from_gem";
+  placeLabel: string;
+  dateLabel: string;
+  pickupTime: string;
+  estimatedFareEgp: string;
+  estimatedFareUsd: string;
+  estimatedDuration: string;
+  uberReserveUrl: string;
+  scheduledAtIso: string;
+}
+
 export interface CrewZoneRoundResult {
   picksByMemberId: Record<string, number>;
   winnerMemberId: string | null;
@@ -92,6 +105,8 @@ export interface BardySessionState {
   googleEmail: string | null;
   googlePicture: string | null;
   bookedTicket: BookedTicket | null;
+  scheduledArrivalUber: ScheduledUberRide | null;
+  scheduledReturnUber: ScheduledUberRide | null;
   visitorName: string;
   nationality: NationalityId;
   career: CareerId;
@@ -153,6 +168,8 @@ function makeInitialState(): BardySessionState {
     googleEmail: null,
     googlePicture: null,
     bookedTicket: null,
+    scheduledArrivalUber: null,
+    scheduledReturnUber: null,
     visitorName: "SARAH",
     nationality: "european",
     career: "engineer",
@@ -190,6 +207,10 @@ interface BardyContextValue {
     ticket: Omit<BookedTicket, "bookingCode" | "bookedAtIso">
   ) => void;
   clearTicketBooking: () => void;
+  scheduleUberRide: (
+    ride: Omit<ScheduledUberRide, "bookingRef" | "scheduledAtIso">
+  ) => void;
+  cancelScheduledUber: (direction: "to_gem" | "from_gem") => void;
   updateInput: (patch: Partial<VisitorInput>) => void;
   setVisitorName: (name: string) => void;
   setPersonalMirror: (patch: {
@@ -612,6 +633,31 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const scheduleUberRide = useCallback(
+    (ride: Omit<ScheduledUberRide, "bookingRef" | "scheduledAtIso">) => {
+      const code = Math.floor(1000 + Math.random() * 9000);
+      const nextRide: ScheduledUberRide = {
+        ...ride,
+        bookingRef: `UBR-GEM-${code}`,
+        scheduledAtIso: new Date().toISOString(),
+      };
+      setState((prev) =>
+        ride.direction === "to_gem"
+          ? { ...prev, scheduledArrivalUber: nextRide }
+          : { ...prev, scheduledReturnUber: nextRide }
+      );
+    },
+    []
+  );
+
+  const cancelScheduledUber = useCallback((direction: "to_gem" | "from_gem") => {
+    setState((prev) =>
+      direction === "to_gem"
+        ? { ...prev, scheduledArrivalUber: null }
+        : { ...prev, scheduledReturnUber: null }
+    );
+  }, []);
+
   const applyGoogleSyncProfile = useCallback((profileId: string) => {
     const profile = GOOGLE_SYNC_PROFILES.find((p) => p.id === profileId);
     if (!profile) return;
@@ -934,6 +980,8 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         signOutGoogle,
         confirmTicketBooking,
         clearTicketBooking,
+        scheduleUberRide,
+        cancelScheduledUber,
         updateInput,
         setVisitorName,
         setPersonalMirror,

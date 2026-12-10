@@ -21,6 +21,7 @@ import { buildPersonalizedWrappedCopy, getAssignedKingById } from "../../lib/ass
 import { GlowingBardyPapyrus } from "../../components/GlowingBardyPapyrus";
 import { LiveMathDrawer } from "../../components/LiveMathDrawer";
 import { TransitGuideCard } from "../../components/TransitGuideCard";
+import { EgyptNextDestinationsCard } from "../../components/EgyptNextDestinationsCard";
 import { AiVoiceNarrator } from "../../components/AiVoiceNarrator";
 
 const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
@@ -558,7 +559,10 @@ export default function MyBardyPage() {
             </div>
           </div>
 
-          {/* Leaving GEM Gate 2: Uber Fare Estimator + Cairo Metro Back to Hotel */}
+          {/* Where to Go in Egypt Next — Personalized Post-GEM Suggestions + 1-Tap Advance Uber */}
+          <EgyptNextDestinationsCard />
+
+          {/* Leaving GEM Gate 2: Advance Return Uber + Cairo Metro Back to Hotel */}
           <TransitGuideCard direction="from_gem" />
           <p className="text-[11px] text-stone text-center leading-relaxed px-2">
             {t(
