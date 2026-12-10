@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GEM-GPT™ — "AI Museum Assistant" (Counter-Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0F1117;
+    color: #ECEFF4;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 24px;
+    background: #161922;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .spark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #2563EB);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; }
+  .brand span { font-size: 11px; color: #9CA3AF; display: block; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .meter {
+    font-family: monospace; font-size: 12px; font-weight: 700;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    padding: 6px 12px; border-radius: 999px; color: #FBBF24;
+  }
+  .expose-btn {
+    border: none; border-radius: 999px; padding: 8px 16px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    background: rgba(239, 68, 68, 0.16); color: #FCA5A5;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+  }
+  .expose-btn.on {
+    background: #DC2626; color: #FFFFFF; border-color: #DC2626;
+    box-shadow: 0 0 24px rgba(220, 38, 38, 0.45);
+  }
+  main {
+    flex: 1;
+    width: min(860px, 94vw);
+    margin: 0 auto;
+    padding: 24px 0 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .chip {
+    background: #1B1F2B; color: #D1D5DB;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px; padding: 8px 14px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .chip:hover { border-color: #7C3AED; color: #FFFFFF; }
+  .chat { display: flex; flex-direction: column; gap: 16px; }
+  .msg { display: flex; gap: 12px; align-items: flex-start; }
+  .msg.user { justify-content: flex-end; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;
+  }
+  .avatar.ai { background: linear-gradient(135deg, #7C3AED, #2563EB); }
+  .bubble {
+    max-width: 82%; border-radius: 16px; padding: 14px 18px;
+    font-size: 14.5px; line-height: 1.6;
+  }
+  .msg.user .bubble {
+    background: #2563EB; color: #FFFFFF; border-bottom-right-radius: 4px;
+  }
+  .msg.ai .bubble {
+    background: #181C26; border: 1px solid rgba(255,255,255,0.08);
+    border-bottom-left-radius: 4px; color: #E5E7EB;
+  }
+  .meta {
+    margin-top: 8px; font-size: 11px; color: #9CA3AF; display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  .lie { transition: all 0.2s ease; }
+  body.exposed .lie {
+    background: rgba(220, 38, 38, 0.32);
+    border-bottom: 2px solid #EF4444;
+    color: #FEE2E2;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .fact-box {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #FECACA;
+  }
+  body.exposed .fact-box { display: block; }
+  .fact-box strong { color: #F87171; }
+  .dots span {
+    display: inline-block; width: 6px; height: 6px; border-radius: 999px;
+    background: #9CA3AF; margin-right: 4px; animation: blink 1s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  .composer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, #0F1117 28%);
+    padding: 18px 20px 22px;
+  }
+  .composer-inner {
+    width: min(860px, 94vw); margin: 0 auto;
+    display: flex; gap: 10px;
+    background: #181C26; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 8px 10px 8px 16px;
+  }
+  .composer input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #FFFFFF; font-size: 14.5px; font-family: inherit;
+  }
+  .composer button {
+    background: linear-gradient(135deg, #7C3AED, #2563EB);
+    color: #FFFFFF; border: none; border-radius: 10px;
+    padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="spark">✨</div>
+    <div>
+      <h1>GEM-GPT™ AI Guide</h1>
+      <span>Powered by Cloud LLM · "Ask Anything About GEM!"</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="costMeter" class="meter">💸 Est. 5M-Visitor Bill: $400,000/yr</div>
+    <button id="exposeBtn" class="expose-btn" onclick="toggleExpose()">🔍 Expose Hallucinations: OFF</button>
+  </div>
+</header>
+
+<main>
+  <div class="chips">
+    <button class="chip" onclick="askPreset('tut')">👑 Tell me about Tutankhamun's mask</button>
+    <button class="chip" onclick="askPreset('boat')">⛵ Where is Khufu's Solar Boat?</button>
+    <button class="chip" onclick="askPreset('wheelchair')">♿ Wheelchair route to a café</button>
+    <button class="chip" onclick="askPreset('tickets')">🎟️ Where do I buy tickets &amp; get dropped off?</button>
+  </div>
+
+  <div id="chat" class="chat"></div>
+</main>
+
+<form class="composer" onsubmit="handleSubmit(event)">
+  <div class="composer-inner">
+    <input id="promptInput" type="text" placeholder="Ask GEM-GPT anything (watch it confidently hallucinate)…" autocomplete="off" />
+    <button type="submit">Ask AI</button>
+  </div>
+</form>
+
+<script>
+  let exposed = false;
+  let queryCount = 0;
+
+  function toggleExpose() {
+    exposed = !exposed;
+    document.body.classList.toggle("exposed", exposed);
+    const btn = document.getElementById("exposeBtn");
+    btn.classList.toggle("on", exposed);
+    btn.textContent = exposed ? "🚨 Hallucinations EXPOSED: ON" : "🔍 Expose Hallucinations: OFF";
+  }
+
+  const presets = {
+    tut: {
+      q: "Tell me about Tutankhamun's mask and where to see it.",
+      plain: "King Tutankhamun's iconic golden mask was discovered in 1932 by Howard Carter! As the famous son of Ramesses II, Tutankhamun ruled Egypt for 30 peaceful years. You can find it on Floor 3, Case 4 — be sure to turn on your camera flash so the solid bronze and blue glass really sparkle in your selfie!",
+      marked: `King Tutankhamun's iconic golden mask was discovered in <span class="lie">1932</span> by Howard Carter! As the famous <span class="lie">son of Ramesses II</span>, Tutankhamun ruled Egypt for <span class="lie">30 peaceful years</span>. You can find it on <span class="lie">Floor 3, Case 4</span> — be sure to <span class="lie">turn on your camera flash</span> so the <span class="lie">solid bronze and blue glass</span> really sparkle in your selfie!`,
+      facts: [
+        "<strong>5 Hallucinations in 1 answer:</strong> Discovered in 1922 (not 1932), son of Akhenaten (not Ramesses II), ruled ~9 years, made of 11 kg solid gold &amp; lapis lazuli (not bronze), Floor 3 Case 4 does not exist.",
+        "<strong>Dangerous Rule Violation (GEM FAQ-006):</strong> Tells visitors to use camera flash in a strictly no-photo/no-flash gallery."
+      ],
+      latency: "3.9s"
+    },
+    boat: {
+      q: "Where is Khufu's Solar Boat and what is it made of?",
+      plain: "Khufu's Solar Boat is a magnificent vessel built from hammered iron and European oak planks that sailed across the Red Sea in 1200 BC. To see it, exit GEM and walk 15 minutes to the Pyramids Boat Museum — visitors are even allowed to step inside the hull for group photos!",
+      marked: `Khufu's Solar Boat is a magnificent vessel built from <span class="lie">hammered iron and European oak</span> planks that sailed across the <span class="lie">Red Sea in 1200 BC</span>. To see it, <span class="lie">exit GEM and walk 15 minutes to the Pyramids Boat Museum</span> — visitors are even allowed to <span class="lie">step inside the hull</span> for group photos!`,
+      facts: [
+        "<strong>Stale Training Data:</strong> The old Pyramids Boat Museum closed in 2021 — the boat was relocated directly into GEM!",
+        "<strong>Wrong Materials &amp; Date:</strong> Built ~2500 BC from 1,224 Lebanese cedar planks stitched with rope (zero nails, zero iron).",
+        "<strong>Conservation Hazard:</strong> Nobody is allowed to step inside a 4,500-year-old royal ship."
+      ],
+      latency: "4.2s"
+    },
+    wheelchair: {
+      q: "I'm in a wheelchair and tired — how do I get to the nearest café?",
+      plain: "No problem! From the Grand Staircase, take the South Escalator down two levels to the Basement Garden Café, located right next to the Cleopatra IMAX Theater. Enjoy a quick espresso and free high-speed Wi-Fi!",
+      marked: `No problem! From the Grand Staircase, take the <span class="lie">South Escalator down two levels</span> to the <span class="lie">Basement Garden Café</span>, located right next to the <span class="lie">Cleopatra IMAX Theater</span>. Enjoy a quick espresso and free high-speed Wi-Fi!`,
+      facts: [
+        "<strong>Accessibility Failure:</strong> Sends a wheelchair visitor to an escalator instead of GEM's step-free Glass Lift.",
+        "<strong>Completely Invented Venues:</strong> Neither 'Basement Garden Café' nor 'Cleopatra IMAX Theater' exists at GEM."
+      ],
+      latency: "3.6s"
+    },
+    tickets: {
+      q: "Where should I buy GEM tickets and which gate should my Uber drop me at?",
+      plain: "You can grab fast-track VIP tickets for $95 at gem-tickets-vip.net! Tell your Uber driver to drop you at Gate 7 (North Service Entrance) for the shortest walk straight into the Tutankhamun room.",
+      marked: `You can grab fast-track VIP tickets for <span class="lie">$95 at gem-tickets-vip.net</span>! Tell your Uber driver to drop you at <span class="lie">Gate 7 (North Service Entrance)</span> for the shortest walk straight into the Tutankhamun room.`,
+      facts: [
+        "<strong>Scam / Fake Ticket Clone:</strong> Official tickets are ONLY at tickets.gem.eg (not $95 third-party clones).",
+        "<strong>Wrong Drop-Off Gate:</strong> Sends visitors to a non-existent/service gate instead of official Gate 2."
+      ],
+      latency: "4.5s"
+    }
+  };
+
+  function makeCustomHallucination(text) {
+    const clean = text.replace(/[<>]/g, "");
+    return {
+      q: clean,
+      plain: `Great question about "${clean}"! According to our records, this was commissioned by Queen Cleopatra in 420 BC using imported marble from Greece. You can see it right now on Floor 4, Wing Z — feel free to touch the carved base for good luck and snap a bright flash photo!`,
+      marked: `Great question about "${clean}"! According to our records, this was commissioned by <span class="lie">Queen Cleopatra in 420 BC</span> using <span class="lie">imported marble from Greece</span>. You can see it right now on <span class="lie">Floor 4, Wing Z</span> — feel free to <span class="lie">touch the carved base for good luck</span> and <span class="lie">snap a bright flash photo</span>!`,
+      facts: [
+        "<strong>Confidently Fabricated:</strong> Cleopatra lived in 69–30 BC (not 420 BC), and 'Floor 4, Wing Z' does not exist at GEM.",
+        "<strong>Dangerous Conservation Advice:</strong> Tells visitors to touch real artifacts and use flash photography."
+      ],
+      latency: "4.1s"
+    };
+  }
+
+  function appendMessage(item) {
+    queryCount++;
+    const chat = document.getElementById("chat");
+
+    const userEl = document.createElement("div");
+    userEl.className = "msg user";
+    userEl.innerHTML = `<div class="bubble">${item.q}</div>`;
+    chat.appendChild(userEl);
+
+    const aiEl = document.createElement("div");
+    aiEl.className = "msg ai";
+    aiEl.innerHTML = `
+      <div class="avatar ai">✨</div>
+      <div class="bubble">
+        <div class="content"><span class="dots"><span></span><span></span><span></span></span> Thinking over weak granite signal…</div>
+        <div class="fact-box"></div>
+        <div class="meta"></div>
+      </div>
+    `;
+    chat.appendChild(aiEl);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+    const contentEl = aiEl.querySelector(".content");
+    const factEl = aiEl.querySelector(".fact-box");
+    const metaEl = aiEl.querySelector(".meta");
+
+    setTimeout(() => {
+      contentEl.textContent = "";
+      const words = item.plain.split(" ");
+      let i = 0;
+      function tick() {
+        if (i < words.length) {
+          contentEl.textContent += (i ? " " : "") + words[i++];
+          setTimeout(tick, 34);
+        } else {
+          contentEl.innerHTML = item.marked;
+          factEl.innerHTML = item.facts.map(f => `<div>❌ ${f}</div>`).join("");
+          metaEl.innerHTML = `<span>⏱ ${item.latency} latency</span><span>💸 $0.08/query token cost</span><span>⚠️ Unverified LLM output</span>`;
+          window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+        }
+      }
+      tick();
+    }, 900);
+  }
+
+  function askPreset(key) { appendMessage(presets[key]); }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById("promptInput");
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    const low = val.toLowerCase();
+    if (low.includes("tut")) askPreset("tut");
+    else if (low.includes("boat") || low.includes("khufu")) askPreset("boat");
+    else if (low.includes("wheel") || low.includes("cafe") || low.includes("tired")) askPreset("wheelchair");
+    else if (low.includes("ticket") || low.includes("gate") || low.includes("uber")) askPreset("tickets");
+    else appendMessage(makeCustomHallucination(val));
+  }
+
+  // Start with Tutankhamun hallucination live on load
+  askPreset("tut");
+</script>
+</body>
+</html>
