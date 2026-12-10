@@ -10,11 +10,11 @@
  * Complexity: O(|A| * D + |E| log |V|) — runs in < 2 ms offline, $0 LLM cost, 100% Egypt PDPL safe.
  */
 
-import { allNavEdges, allNavNodes } from "./router";
+import { findRoute } from "./router";
 import type { BardyJourneyPlan, PivotType } from "./bardyMath";
 import type { CareerId, HobbyId, NationalityId } from "./personalBridges";
 
-export const FEATURE_DIMS = [
+const FEATURE_DIMS = [
   // Culture / Historical Resonance (0..5)
   "cul_east_asia_joinery",
   "cul_mediterranean_trade",
@@ -591,7 +591,7 @@ export const GEM_ARTIFACT_CATALOG: ArtifactTraitEntry[] = [
 ];
 
 /** Stage B: Precomputed Inverse Document Frequency (IDF) weights w_k */
-export const ARTIFACT_IDF_WEIGHTS: number[] = FEATURE_DIMS.map((_, k) => {
+const ARTIFACT_IDF_WEIGHTS: number[] = FEATURE_DIMS.map((_, k) => {
   const df = GEM_ARTIFACT_CATALOG.reduce((sum, a) => sum + a.vec[k], 0);
   return Math.log((GEM_ARTIFACT_CATALOG.length + 1) / (1 + df));
 });
@@ -619,108 +619,184 @@ export interface VisitorProfileForMatching {
   sentimentByZone: Record<string, "liked" | "disliked">;
 }
 
-/** Encode visitor's 15-field context into the shared 24D vector + Stage E Online Rocchio updates */
-export function encodeVisitor24D(profile: VisitorProfileForMatching): {
-  baseVec: number[];
-  liveVec: number[];
-  crowdCap: number;
-  rocchioAppliedCount: number;
-} {
+function encodeNationalityVec(nationality: NationalityId): number[] {
   const v = new Array<number>(D).fill(0);
   const add = (dim: FeatureDim, amt: number) => {
     v[DIM_IDX[dim]] = Math.min(1, v[DIM_IDX[dim]] + amt);
   };
-
-  // Nationality / Cultural roots (F8)
-  if (profile.nationality === "japanese") {
+  if (nationality === "japanese") {
     add("cul_east_asia_joinery", 1.0);
     add("hob_wood_tactile_making", 0.9);
     add("cul_modern_architecture", 0.75);
     add("mood_acoustic_hush", 0.75);
     add("hob_quiet_contemplation", 0.8);
-  } else if (profile.nationality === "chinese") {
+  } else if (nationality === "chinese") {
     add("cul_east_asia_joinery", 0.85);
     add("cul_mediterranean_trade", 0.7);
     add("car_visual_art_craft", 0.7);
     add("car_history_narrative", 0.75);
-  } else if (profile.nationality === "egyptian") {
+  } else if (nationality === "egyptian") {
     add("cul_egypt_daily_life", 0.95);
     add("hob_quiet_contemplation", 0.75);
     add("mood_intimate_alcove", 0.7);
-  } else if (profile.nationality === "european") {
+  } else if (nationality === "european") {
     add("cul_mediterranean_trade", 0.9);
     add("car_history_narrative", 0.8);
     add("car_visual_art_craft", 0.7);
-  } else if (profile.nationality === "american") {
+  } else if (nationality === "american") {
     add("cul_royal_dynasty", 0.8);
     add("mood_monumental_awe", 0.85);
     add("hob_natural_light_photo", 0.75);
+  } else if (nationality === "arab_gulf") {
+    add("cul_royal_dynasty", 0.85);
+    add("cul_sacred_ritual", 0.75);
+    add("car_culinary_hospitality", 0.7);
+    add("hob_jewelry_fashion", 0.7);
   } else {
     add("cul_royal_dynasty", 0.65);
     add("cul_sacred_ritual", 0.65);
     add("mood_monumental_awe", 0.7);
   }
+  return v;
+}
 
-  // Career / Field (F9)
-  if (profile.career === "engineer") {
+function encodeCareerVec(career: CareerId): number[] {
+  const v = new Array<number>(D).fill(0);
+  const add = (dim: FeatureDim, amt: number) => {
+    v[DIM_IDX[dim]] = Math.min(1, v[DIM_IDX[dim]] + amt);
+  };
+  if (career === "engineer") {
     add("car_architecture_eng", 1.0);
     add("cul_modern_architecture", 0.85);
     add("hob_wood_tactile_making", 0.65);
-  } else if (profile.career === "doctor") {
+  } else if (career === "doctor") {
     add("car_healing_science", 1.0);
     add("cul_sacred_ritual", 0.65);
     add("cul_egypt_daily_life", 0.55);
-  } else if (profile.career === "artist") {
+  } else if (career === "artist") {
     add("car_visual_art_craft", 1.0);
     add("hob_jewelry_fashion", 0.75);
     add("mood_dark_dramatic", 0.65);
-  } else if (profile.career === "educator") {
+  } else if (career === "educator") {
     add("car_history_narrative", 1.0);
     add("mood_intimate_alcove", 0.7);
-  } else if (profile.career === "business") {
+  } else if (career === "business") {
     add("cul_royal_dynasty", 0.85);
     add("cul_mediterranean_trade", 0.7);
     add("mood_monumental_awe", 0.75);
+  } else if (career === "student") {
+    add("car_history_narrative", 0.7);
+    add("hob_family_discovery", 0.75);
+    add("cul_egypt_daily_life", 0.7);
   } else {
     add("hob_family_discovery", 0.75);
     add("cul_egypt_daily_life", 0.65);
   }
+  return v;
+}
 
-  // Hobby (F10)
-  if (profile.hobby === "photography") {
+function encodeHobbyVec(hobby: HobbyId): number[] {
+  const v = new Array<number>(D).fill(0);
+  const add = (dim: FeatureDim, amt: number) => {
+    v[DIM_IDX[dim]] = Math.min(1, v[DIM_IDX[dim]] + amt);
+  };
+  if (hobby === "photography") {
     add("hob_natural_light_photo", 0.95);
     add("mood_daylight_radiance", 0.85);
-  } else if (profile.hobby === "music") {
+  } else if (hobby === "music") {
     add("car_acoustics_music", 0.95);
     add("mood_acoustic_hush", 0.9);
-  } else if (profile.hobby === "food") {
+  } else if (hobby === "food") {
     add("car_culinary_hospitality", 0.95);
     add("cul_egypt_daily_life", 0.65);
     add("mood_rest_seating", 0.75);
-  } else if (profile.hobby === "sailing") {
+  } else if (hobby === "sailing") {
     add("hob_maritime_voyage", 1.0);
     add("cul_mediterranean_trade", 0.7);
-  } else if (profile.hobby === "crafts") {
+  } else if (hobby === "crafts") {
     add("hob_wood_tactile_making", 1.0);
     add("car_visual_art_craft", 0.75);
+  } else if (hobby === "sports") {
+    add("mood_monumental_awe", 0.85);
+    add("mood_daylight_radiance", 0.75);
+    add("hob_maritime_voyage", 0.5);
   } else {
     add("mood_monumental_awe", 0.75);
     add("hob_family_discovery", 0.65);
   }
+  return v;
+}
 
-  // Group & Accessibility comfort prior (F4 + F7)
-  if (profile.groupChip === "senior" || profile.stepFree) {
+function encodeDemographicVec(
+  groupChip: string,
+  stepFree: boolean,
+  lowSensory: boolean
+): number[] {
+  const v = new Array<number>(D).fill(0);
+  const add = (dim: FeatureDim, amt: number) => {
+    v[DIM_IDX[dim]] = Math.min(1, v[DIM_IDX[dim]] + amt);
+  };
+  if (groupChip === "senior" || stepFree) {
     add("mood_rest_seating", 0.85);
     add("hob_quiet_contemplation", 0.55);
   }
-  if (profile.groupChip === "family") {
+  if (groupChip === "family" || groupChip === "rehla") {
     add("hob_family_discovery", 0.85);
     add("mood_rest_seating", 0.6);
   }
-  if (profile.lowSensory) {
+  if (groupChip === "couple") {
+    add("mood_intimate_alcove", 0.75);
+    add("hob_quiet_contemplation", 0.65);
+  }
+  if (groupChip === "scholar") {
+    add("car_history_narrative", 0.85);
+    add("mood_intimate_alcove", 0.7);
+  }
+  if (lowSensory) {
     add("mood_acoustic_hush", 0.9);
     add("mood_intimate_alcove", 0.8);
     add("hob_quiet_contemplation", 0.95);
+  }
+  return v;
+}
+
+function idfCosineBetween(a: number[], b: number[]): number {
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let k = 0; k < D; k++) {
+    const w = ARTIFACT_IDF_WEIGHTS[k];
+    num += w * a[k] * b[k];
+    da += w * a[k] * a[k];
+    db += w * b[k] * b[k];
+  }
+  if (da <= 1e-9 || db <= 1e-9) return 0;
+  return num / (Math.sqrt(da) * Math.sqrt(db));
+}
+
+/** Encode visitor's 15-field context into the shared 24D vector + Stage E Online Rocchio updates */
+function encodeVisitor24D(profile: VisitorProfileForMatching): {
+  baseVec: number[];
+  liveVec: number[];
+  cultureVec: number[];
+  careerVec: number[];
+  hobbyVec: number[];
+  demographicVec: number[];
+  crowdCap: number;
+  rocchioAppliedCount: number;
+} {
+  const cultureVec = encodeNationalityVec(profile.nationality);
+  const careerVec = encodeCareerVec(profile.career);
+  const hobbyVec = encodeHobbyVec(profile.hobby);
+  const demographicVec = encodeDemographicVec(
+    profile.groupChip,
+    profile.stepFree,
+    profile.lowSensory
+  );
+
+  const v = new Array<number>(D).fill(0);
+  for (let k = 0; k < D; k++) {
+    v[k] = Math.min(1, cultureVec[k] + careerVec[k] + hobbyVec[k] + demographicVec[k]);
   }
 
   const crowdCap = profile.lowSensory
@@ -730,22 +806,42 @@ export function encodeVisitor24D(profile: VisitorProfileForMatching): {
     : 0.85;
 
   // Stage E1: Online Rocchio Preference Update from live Liked / Disliked halls
-  const etaPlus = 0.25;
-  const etaMinus = 0.35;
+  const etaPlus = 0.45;
+  const etaMinus = 0.55;
   const liveVec = [...v];
   let rocchioAppliedCount = 0;
 
   for (const [zoneId, reaction] of Object.entries(profile.sentimentByZone)) {
-    const rep = GEM_ARTIFACT_CATALOG.find((a) => a.zoneId === zoneId);
-    if (!rep) continue;
+    const reps = GEM_ARTIFACT_CATALOG.filter((a) => a.zoneId === zoneId);
+    if (reps.length === 0) continue;
     rocchioAppliedCount += 1;
     const step = reaction === "liked" ? etaPlus : -etaMinus;
     for (let k = 0; k < D; k++) {
-      liveVec[k] = Math.max(0, Math.min(1, liveVec[k] + step * rep.vec[k]));
+      const avg = reps.reduce((s, a) => s + a.vec[k], 0) / reps.length;
+      liveVec[k] = Math.max(0, Math.min(1, liveVec[k] + step * avg));
     }
   }
 
-  return { baseVec: v, liveVec, crowdCap, rocchioAppliedCount };
+  return {
+    baseVec: v,
+    liveVec,
+    cultureVec,
+    careerVec,
+    hobbyVec,
+    demographicVec,
+    crowdCap,
+    rocchioAppliedCount,
+  };
+}
+
+export type RelationDriver = "culture" | "career" | "hobby" | "demographic";
+
+export interface ArtifactRelationBreakdown {
+  culturePct: number;
+  careerPct: number;
+  hobbyPct: number;
+  demographicPct: number;
+  primaryDriver: RelationDriver;
 }
 
 export interface ScoredArtifactMatch {
@@ -756,18 +852,28 @@ export interface ScoredArtifactMatch {
   crowdPenalty: number;
   scoreR: number;
   boltzmannProb: number;
+  relations: ArtifactRelationBreakdown;
 }
 
-/** Stage A-C: Score and rank all 24 GEM artifacts with IDF Cosine + Bilinear Synergy + Boltzmann Softmax */
+/** Stage A-C: Score and rank all 24 GEM artifacts with IDF Cosine + Bilinear Synergy + Per-Factor Tourist Relation Matrix */
 export function rankArtifactsForVisitor(
   profile: VisitorProfileForMatching
 ): {
   ranked: ScoredArtifactMatch[];
+  zoneAffinities: Record<string, number>;
   topTraits: Array<{ dim: FeatureDim; weight: number; idf: number }>;
   rocchioAppliedCount: number;
   crowdCap: number;
 } {
-  const { liveVec, crowdCap, rocchioAppliedCount } = encodeVisitor24D(profile);
+  const {
+    liveVec,
+    cultureVec,
+    careerVec,
+    hobbyVec,
+    demographicVec,
+    crowdCap,
+    rocchioAppliedCount,
+  } = encodeVisitor24D(profile);
   const seen = new Set(profile.visitedZoneIds);
   const ALPHA = 0.68;
   const BETA = 0.32;
@@ -782,16 +888,20 @@ export function rankArtifactsForVisitor(
       (!profile.lowSensory || artifact.crowd <= 0.55) &&
       !seen.has(artifact.zoneId);
 
-    let num = 0;
-    let dv = 0;
-    let da = 0;
-    for (let k = 0; k < D; k++) {
-      const w = ARTIFACT_IDF_WEIGHTS[k];
-      num += w * liveVec[k] * artifact.vec[k];
-      dv += w * liveVec[k] * liveVec[k];
-      da += w * artifact.vec[k] * artifact.vec[k];
-    }
-    const idfCosine = num / (Math.sqrt(dv) * Math.sqrt(da) + 1e-9);
+    const idfCosine = idfCosineBetween(liveVec, artifact.vec);
+    const culturePct = Math.round(idfCosineBetween(cultureVec, artifact.vec) * 100);
+    const careerPct = Math.round(idfCosineBetween(careerVec, artifact.vec) * 100);
+    const hobbyPct = Math.round(idfCosineBetween(hobbyVec, artifact.vec) * 100);
+    const demographicPct = Math.round(idfCosineBetween(demographicVec, artifact.vec) * 100);
+
+    const drivers: Array<{ key: RelationDriver; val: number }> = [
+      { key: "culture", val: culturePct },
+      { key: "career", val: profile.career === "none" ? 0 : careerPct },
+      { key: "hobby", val: profile.hobby === "none" ? 0 : hobbyPct },
+      { key: "demographic", val: demographicPct },
+    ];
+    drivers.sort((a, b) => b.val - a.val);
+    const primaryDriver = drivers[0].key;
 
     let synNum = 0;
     for (const [d1, d2, weight] of SYNERGY_PAIRS) {
@@ -803,9 +913,28 @@ export function rankArtifactsForVisitor(
     const synergy = synNum / (nv * na + 1e-9);
 
     const crowdPenalty = Math.max(0, artifact.crowd - crowdCap);
-    const explicitDislikePen = profile.sentimentByZone[artifact.zoneId] === "disliked" ? 0.25 : 0;
+    const explicitDislikePen = profile.sentimentByZone[artifact.zoneId] === "disliked" ? 0.45 : 0;
+
+    // Live thematic attraction/repulsion relative to liked & disliked zones so upcoming stops shift
+    let sentimentDelta = 0;
+    for (const [sentZoneId, reaction] of Object.entries(profile.sentimentByZone)) {
+      if (sentZoneId === artifact.zoneId) continue;
+      const sentReps = GEM_ARTIFACT_CATALOG.filter((a) => a.zoneId === sentZoneId);
+      if (sentReps.length === 0) continue;
+      const centroid = new Array<number>(D).fill(0);
+      for (let k = 0; k < D; k++) {
+        centroid[k] = sentReps.reduce((s, a) => s + a.vec[k], 0) / sentReps.length;
+      }
+      const sim = idfCosineBetween(artifact.vec, centroid);
+      sentimentDelta += reaction === "liked" ? 0.28 * sim : -0.32 * sim;
+    }
+
     const scoreR =
-      ALPHA * idfCosine + BETA * synergy - GAMMA * crowdPenalty - explicitDislikePen;
+      ALPHA * idfCosine +
+      BETA * synergy +
+      sentimentDelta -
+      GAMMA * crowdPenalty -
+      explicitDislikePen;
 
     return {
       artifact,
@@ -815,6 +944,13 @@ export function rankArtifactsForVisitor(
       crowdPenalty,
       scoreR,
       boltzmannProb: 0,
+      relations: {
+        culturePct,
+        careerPct: profile.career === "none" ? 0 : careerPct,
+        hobbyPct: profile.hobby === "none" ? 0 : hobbyPct,
+        demographicPct,
+        primaryDriver,
+      },
     };
   });
 
@@ -827,6 +963,16 @@ export function rankArtifactsForVisitor(
 
   rows.sort((a, b) => Number(b.feasible) - Number(a.feasible) || b.scoreR - a.scoreR);
 
+  // Aggregate max normalized artifact-relation affinity per zone so the route planner follows the matrix
+  const zoneAffinities: Record<string, number> = {};
+  const minR = rows.length > 0 ? Math.min(...rows.map((r) => r.scoreR)) : 0;
+  const spanR = Math.max(0.05, maxR - minR);
+  for (const r of rows) {
+    const norm = Math.max(0, Math.min(1, (r.scoreR - minR) / spanR));
+    const prev = zoneAffinities[r.artifact.zoneId] ?? 0;
+    if (norm > prev) zoneAffinities[r.artifact.zoneId] = Number(norm.toFixed(3));
+  }
+
   const topTraits = FEATURE_DIMS.map((dim, k) => ({
     dim,
     weight: liveVec[k],
@@ -836,60 +982,7 @@ export function rankArtifactsForVisitor(
     .sort((a, b) => b.weight * b.idf - a.weight * a.idf)
     .slice(0, 5);
 
-  return { ranked: rows, topTraits, rocchioAppliedCount, crowdCap };
-}
-
-/** Step-free Dijkstra over canonical GEM graph */
-function dijkstraShortest(
-  startId: string,
-  endId: string,
-  stepFreeOnly: boolean
-): { minutes: number; nodes: string[]; transitions: string[] } {
-  const dist = new Map<string, number>();
-  const prev = new Map<string, string>();
-  const prevTrans = new Map<string, string>();
-  const unvisited = new Set(allNavNodes.map((n) => n.id));
-  for (const id of unvisited) dist.set(id, Infinity);
-  dist.set(startId, 0);
-
-  while (unvisited.size > 0) {
-    let u: string | null = null;
-    let best = Infinity;
-    for (const id of unvisited) {
-      const d = dist.get(id) ?? Infinity;
-      if (d < best) {
-        best = d;
-        u = id;
-      }
-    }
-    if (!u || best === Infinity || u === endId) break;
-    unvisited.delete(u);
-
-    for (const e of allNavEdges) {
-      if (stepFreeOnly && !e.step_free) continue;
-      let v: string | null = null;
-      if (e.from === u) v = e.to;
-      else if (e.to === u) v = e.from;
-      if (!v || !unvisited.has(v)) continue;
-      const alt = best + e.est_walk_minutes;
-      if (alt < (dist.get(v) ?? Infinity)) {
-        dist.set(v, alt);
-        prev.set(v, u);
-        prevTrans.set(v, e.transition);
-      }
-    }
-  }
-
-  const nodes: string[] = [];
-  const transitions: string[] = [];
-  let cur: string | undefined = endId;
-  while (cur) {
-    nodes.unshift(cur);
-    const tr = prevTrans.get(cur);
-    if (tr) transitions.unshift(tr);
-    cur = prev.get(cur);
-  }
-  return { minutes: dist.get(endId) ?? Infinity, nodes, transitions };
+  return { ranked: rows, zoneAffinities, topTraits, rocchioAppliedCount, crowdCap };
 }
 
 export interface FastestNeedReliefResult {
@@ -901,17 +994,78 @@ export interface FastestNeedReliefResult {
   reasonAr: string;
 }
 
+function zoneCentroid24D(zoneId: string): number[] | null {
+  const reps = GEM_ARTIFACT_CATALOG.filter((a) => a.zoneId === zoneId);
+  if (reps.length === 0) return null;
+  const c = new Array<number>(D).fill(0);
+  for (let k = 0; k < D; k++) {
+    c[k] = reps.reduce((s, a) => s + a.vec[k], 0) / reps.length;
+  }
+  return c;
+}
+
 /**
- * Stage E2: Fastest-Next-Stop Need Interrupt (Hard Rule)
- * Immediately computes z_next* = argmin_{z in N_need} d_HERE(curZone, z; stepFree)
- * so the visitor's VERY NEXT STOP solves Hungry / Tired / Too Crowded in the shortest possible walk.
+ * Stage E2: Fastest-Next-Stop Need Interrupt (Hard Rule) & "I'm Interested — Similar Nearby" Finder
+ * - For Hungry / Tired / Too Crowded: z_next* = argmin_{z in N_need} d_HERE(curZone, z; stepFree)
+ * - For I'm Interested: z_next* = argmax_z [ cos_IDF(a_z, a_curr) / (1 + lambda * d_HERE(curZone, z)) ]
  */
 export function findFastestNeedRelief(
   currentZoneId: string,
   pivot: PivotType,
-  stepFreeOnly: boolean
+  stepFreeOnly: boolean,
+  excludeZoneIds: string[] = []
 ): FastestNeedReliefResult | null {
   if (pivot === "short_on_time") return null;
+
+  const routeMode = stepFreeOnly ? "step_free" : "fastest";
+
+  if (pivot === "interested") {
+    const currVec = zoneCentroid24D(currentZoneId);
+    if (!currVec) return null;
+    const excluded = new Set([currentZoneId, "GATE2", "Z10", ...excludeZoneIds]);
+    const allZones = Array.from(new Set(GEM_ARTIFACT_CATALOG.map((a) => a.zoneId))).filter(
+      (zid) => !excluded.has(zid)
+    );
+    const LAMBDA = 0.22;
+
+    let best: {
+      zoneId: string;
+      minutes: number;
+      simPct: number;
+      gravityScore: number;
+      nodes: string[];
+      transitions: string[];
+    } | null = null;
+
+    for (const zid of allZones) {
+      const zVec = zoneCentroid24D(zid);
+      if (!zVec) continue;
+      const leg = findRoute(currentZoneId, zid, routeMode);
+      if (!leg || !Number.isFinite(leg.total_minutes)) continue;
+      const sim = idfCosineBetween(currVec, zVec);
+      const gravityScore = sim / (1 + LAMBDA * leg.total_minutes);
+      if (!best || gravityScore > best.gravityScore) {
+        best = {
+          zoneId: zid,
+          minutes: leg.total_minutes,
+          simPct: Math.round(sim * 100),
+          gravityScore,
+          nodes: leg.nodes.map((n) => n.id),
+          transitions: leg.steps.map((s) => s.transition),
+        };
+      }
+    }
+
+    if (!best) return null;
+    return {
+      zoneId: best.zoneId,
+      walkMin: best.minutes,
+      pathNodes: best.nodes,
+      transitions: best.transitions,
+      reasonEn: `Similar nearby hall (${best.simPct}% trait match · ${best.minutes}m walk)`,
+      reasonAr: `قاعة مشابهة قريبة (${best.simPct}% تطابق · ${best.minutes} دقائق مشياً)`,
+    };
+  }
 
   const targetNeed: NeedReliefTag =
     pivot === "hungry" ? "food" : pivot === "need_rest" ? "rest" : "low_crowd";
@@ -930,9 +1084,15 @@ export function findFastestNeedRelief(
   let best: { zoneId: string; minutes: number; nodes: string[]; transitions: string[] } | null =
     null;
   for (const zid of candidateZones) {
-    const leg = dijkstraShortest(currentZoneId, zid, stepFreeOnly);
-    if (!best || leg.minutes < best.minutes) {
-      best = { zoneId: zid, ...leg };
+    const leg = findRoute(currentZoneId, zid, routeMode);
+    if (!leg) continue;
+    if (!best || leg.total_minutes < best.minutes) {
+      best = {
+        zoneId: zid,
+        minutes: leg.total_minutes,
+        nodes: leg.nodes.map((n) => n.id),
+        transitions: leg.steps.map((s) => s.transition),
+      };
     }
   }
 

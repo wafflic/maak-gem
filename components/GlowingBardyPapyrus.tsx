@@ -4,26 +4,26 @@ import { useEffect, useMemo, useRef } from "react";
 import type { BardyJourneyPlan, ScrollSignature } from "../lib/bardyMath";
 import type { BardySessionState } from "../lib/scrollStore";
 import {
-  ARCHETYPE_ROYAL_TITLES,
   matchKindredPharaoh,
   transliterateToCartouche,
 } from "../lib/hieroglyphs";
 import { allNavNodes } from "../lib/router";
 import { getZonePhoto } from "../lib/zonePhotos";
 import { buildWrappedScrollStats } from "../lib/artifactMatchingEngine";
+import { PHYSICAL_STATIONS } from "../lib/physicalStations";
+import {
+  buildPersonalizedWrappedCopy,
+  getAssignedKingById,
+} from "../lib/assignedKings";
 
-/**
- * Creative-Coding Tunable Parameters (Tier 2 Canvas 2D — Subtle Sunlit Gold Dust Over Physical Papyrus).
- * Respects dpr <= 2, mobile density cap, IntersectionObserver offscreen pause & prefers-reduced-motion.
- */
 const TUNABLE_PARAMS = {
-  desktopMoteCount: 16,
-  mobileMoteCount: 8,
+  desktopMoteCount: 14,
+  mobileMoteCount: 7,
   maxDpr: 2,
-  moteDriftSpeed: 0.14,
-  moteAlphaMax: 0.3,
-  pointerGlowRadius: 190,
-  pointerGlowAlpha: 0.12,
+  moteDriftSpeed: 0.12,
+  moteAlphaMax: 0.24,
+  pointerGlowRadius: 180,
+  pointerGlowAlpha: 0.1,
 } as const;
 
 const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
@@ -32,14 +32,12 @@ interface GlowingBardyPapyrusProps {
   plan: BardyJourneyPlan;
   state: BardySessionState;
   signature: ScrollSignature;
+  crewScoreTotal?: number;
   isUnrolled: boolean;
   onToggleUnroll: () => void;
   t: (en: string, ar: string) => string;
 }
 
-/**
- * Museum-Grade Turned Walnut Hardwood & Antique-Brass Scroll Dowel (Zero UI text clutter on the wood!)
- */
 function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ariaLabel: string }) {
   return (
     <button
@@ -48,7 +46,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
       aria-label={ariaLabel}
       className="w-full flex items-center cursor-pointer group focus-visible:outline-2 focus-visible:outline-teal relative z-20"
     >
-      {/* Left Turned Brass Finial Knob */}
       <span
         aria-hidden="true"
         className="w-4 h-5 rounded-s-full shrink-0 border-y border-s border-[#4E350B]"
@@ -58,7 +55,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
           boxShadow: "0 4px 10px -2px rgba(28, 17, 6, 0.45)",
         }}
       />
-      {/* Left Brass Collar Ring */}
       <span
         aria-hidden="true"
         className="w-3.5 h-8 rounded-[3px] shrink-0 border border-[#4E350B]"
@@ -68,8 +64,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
           boxShadow: "0 6px 14px -3px rgba(28, 17, 6, 0.5)",
         }}
       />
-
-      {/* Turned Dark Walnut Hardwood Dowel Cylinder */}
       <span
         aria-hidden="true"
         className="flex-1 h-7 border-y border-[#231409] relative overflow-hidden transition-transform group-hover:brightness-105"
@@ -80,7 +74,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
             "inset 0 1px 0 rgba(255, 232, 192, 0.28), 0 8px 18px -4px rgba(24, 14, 5, 0.52)",
         }}
       >
-        {/* Subtle engraved center antique-brass inlay band */}
         <span
           className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-16 opacity-90 border-x border-[#3B240C]"
           style={{
@@ -89,8 +82,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
           }}
         />
       </span>
-
-      {/* Right Brass Collar Ring */}
       <span
         aria-hidden="true"
         className="w-3.5 h-8 rounded-[3px] shrink-0 border border-[#4E350B]"
@@ -100,7 +91,6 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
           boxShadow: "0 6px 14px -3px rgba(28, 17, 6, 0.5)",
         }}
       />
-      {/* Right Turned Brass Finial Knob */}
       <span
         aria-hidden="true"
         className="w-4 h-5 rounded-e-full shrink-0 border-y border-e border-[#4E350B]"
@@ -115,10 +105,10 @@ function TurnedWoodBrassRoller({ onClick, ariaLabel }: { onClick: () => void; ar
 }
 
 /**
- * Physical Museum-Grade El-Qaramous Egyptian Papyrus Scroll ("BARDY"):
- * - Turned dark walnut hardwood & antique-brass museum scroll dowels (zero UI text on the wood)
- * - Raw woven El-Qaramous papyrus outer margin + sunlit ivory-parchment inner reading field (>10:1 AAA contrast!)
- * - Crisp, full-color gallery-matted museum photographs along the illustrated winding Nile route map
+ * Hand-Painted Ancient Egyptian Mineral-Pigment Papyrus Scroll ("BARDY"):
+ * Zero white UI boxes, zero digital borders, zero printed cards.
+ * Every pigment, cartouche stroke, lotus flourish, Nile brush trail, and painted vignette
+ * soaks directly into the woven El-Qaramous papyrus reeds via multiply blend & organic SVG brushwork.
  */
 export function GlowingBardyPapyrus({
   plan,
@@ -141,30 +131,89 @@ export function GlowingBardyPapyrus({
     [state.visitorName]
   );
 
-  const royalTitle =
-    ARCHETYPE_ROYAL_TITLES[plan.classification.primary.id] ??
-    ARCHETYPE_ROYAL_TITLES.icon_chaser;
-
   const wrapped = useMemo(
     () => buildWrappedScrollStats(plan, state.sentimentByZone, state.activePivot),
     [plan, state.sentimentByZone, state.activePivot]
   );
   const curatedStops = wrapped.curatedStops;
 
+  const primaryMember = state.crewMembers[0];
+  const primaryKing = getAssignedKingById(primaryMember?.assignedKingId ?? "khufu");
+  const topStopNode = curatedStops[0] ? nodeMap.get(curatedStops[0].zoneId) : undefined;
+  const selfiesCount = state.crewMembers.filter((m) => m.selfieZoneId !== null).length;
+
+  const wrappedCopy = useMemo(
+    () =>
+      buildPersonalizedWrappedCopy({
+        visitorName: state.visitorName,
+        nationality: state.nationality,
+        career: state.career,
+        hobby: state.hobby,
+        groupChip: state.input.groupChip,
+        stepFree: state.input.accessibilityFlags.stepFree,
+        crewNames: state.crewMembers.map((m) => m.name),
+        primaryKing,
+        topHallLabelEn: topStopNode?.label_en ?? "Khufu's Solar Boat",
+        topHallLabelAr: topStopNode?.label_ar ?? "مركب خوفو",
+        stampedCount: state.stampedStationCodes.length,
+        estKm: String(wrapped.estKm),
+        selfiesCount,
+      }),
+    [
+      state.visitorName,
+      state.nationality,
+      state.career,
+      state.hobby,
+      state.input.groupChip,
+      state.input.accessibilityFlags.stepFree,
+      state.crewMembers,
+      primaryKing,
+      topStopNode,
+      state.stampedStationCodes.length,
+      wrapped.estKm,
+      selfiesCount,
+    ]
+  );
+
+  const completedStations = useMemo(
+    () =>
+      PHYSICAL_STATIONS.filter((st) => state.stampedStationCodes.includes(st.code)),
+    [state.stampedStationCodes]
+  );
+
   const walkedIds = useMemo(
     () => curatedStops.map((s) => s.zoneId),
     [curatedStops]
   );
   const kindred = useMemo(
-    () => matchKindredPharaoh(plan.classification.primary.id, walkedIds),
-    [plan.classification.primary.id, walkedIds]
+    () =>
+      matchKindredPharaoh(plan.classification.primary.id, walkedIds, {
+        nationality: state.nationality,
+        career: state.career,
+        hobby: state.hobby,
+        groupChip: state.input.groupChip,
+        stepFree: state.input.accessibilityFlags.stepFree,
+        lowSensory: state.input.accessibilityFlags.lowSensory,
+        isVisit2: state.input.isVisit2,
+      }),
+    [
+      plan.classification.primary.id,
+      walkedIds,
+      state.nationality,
+      state.career,
+      state.hobby,
+      state.input.groupChip,
+      state.input.accessibilityFlags.stepFree,
+      state.input.accessibilityFlags.lowSensory,
+      state.input.isVisit2,
+    ]
   );
   const kindredGlyphs = useMemo(
     () => transliterateToCartouche(kindred.cipherLetters),
     [kindred.cipherLetters]
   );
 
-  // Subtle sunlit gold dust over the physical scroll
+  // Subtle sunlit gold dust motes over the physical papyrus
   useEffect(() => {
     if (!isUnrolled) return;
     const canvas = canvasRef.current;
@@ -190,7 +239,7 @@ export function GlowingBardyPapyrus({
       x: rand(),
       y: rand(),
       r: 0.8 + rand() * 1.4,
-      vx: (rand() - 0.5) * 0.06,
+      vx: (rand() - 0.5) * 0.05,
       vy: -(TUNABLE_PARAMS.moteDriftSpeed * (0.4 + rand() * 0.8)),
       phase: rand() * Math.PI * 2,
     }));
@@ -275,14 +324,12 @@ export function GlowingBardyPapyrus({
     };
   }, [isUnrolled, signature.seedInt]);
 
-  const unvisitedCount = Math.max(2, plan.unseenVisit2Zones.length || 4);
-
-  // Clean alternating S-curve route map coordinates
-  const mapRowH = 140;
-  const mapHeight = Math.max(280, curatedStops.length * mapRowH + 24);
+  // Painted winding Nile route positions
+  const mapRowH = 128;
+  const mapHeight = Math.max(250, curatedStops.length * mapRowH + 20);
   const pins = curatedStops.map((_, idx) => {
-    const isLeftCard = idx % 2 === 0;
-    return { x: isLeftCard ? 198 : 222, y: 58 + idx * mapRowH, isLeftCard };
+    const isLeft = idx % 2 === 0;
+    return { x: isLeft ? 196 : 224, y: 54 + idx * mapRowH, isLeft };
   });
 
   const pathD = useMemo(() => {
@@ -292,7 +339,7 @@ export function GlowingBardyPapyrus({
       const p0 = pins[i - 1];
       const p1 = pins[i];
       const midY = (p0.y + p1.y) / 2;
-      const swingX = i % 2 === 1 ? 262 : 158;
+      const swingX = i % 2 === 1 ? 268 : 152;
       d += ` C ${swingX} ${midY - 24}, ${swingX} ${midY + 24}, ${p1.x} ${p1.y}`;
     }
     return d;
@@ -300,10 +347,9 @@ export function GlowingBardyPapyrus({
 
   return (
     <div className="max-w-[500px] mx-auto w-full space-y-2.5">
-      {/* Quiet Control Pill Above the Scroll (Keeps the Wooden Dowel 100% Pure & Physical!) */}
       <div className="flex items-center justify-between px-4 text-xs">
         <span className="font-mono text-[11px] text-stone">
-          {t("Handmade El-Qaramous Papyrus", "ورق بردي مصري أصلي")} · {signature.scrollCode}
+          {t("Hand-Painted El-Qaramous Papyrus", "بردية القراموص المرسومة يدوياً")} · {signature.scrollCode}
         </span>
         <button
           type="button"
@@ -316,13 +362,11 @@ export function GlowingBardyPapyrus({
       </div>
 
       <div>
-        {/* Top Sculpted Walnut Hardwood & Antique-Brass Scroll Dowel */}
         <TurnedWoodBrassRoller
           onClick={onToggleUnroll}
           ariaLabel={isUnrolled ? t("Roll scroll shut", "لف البردية") : t("Unroll scroll", "فتح البردية")}
         />
 
-        {/* Physical El-Qaramous Woven Papyrus Sheet */}
         {isUnrolled && (
           <div
             ref={scrollRef}
@@ -337,182 +381,236 @@ export function GlowingBardyPapyrus({
             onPointerLeave={() => {
               pointerRef.current.active = false;
             }}
-            className="relative mx-5 sm:mx-6 -my-1 overflow-hidden text-[#1E1409]"
+            className="relative mx-5 sm:mx-6 -my-1 overflow-hidden text-[#23150A]"
             style={{
               backgroundImage: "url('/images/papyrus_texture.jpg')",
               backgroundSize: "cover",
               backgroundPosition: "center",
               boxShadow:
-                "0 34px 66px -18px rgba(48, 30, 8, 0.52), inset 14px 0 20px -12px rgba(72, 44, 10, 0.42), inset -14px 0 20px -12px rgba(72, 44, 10, 0.42)",
+                "0 34px 66px -18px rgba(48, 30, 8, 0.55), inset 16px 0 24px -12px rgba(72, 44, 10, 0.52), inset -16px 0 24px -12px rgba(72, 44, 10, 0.52)",
             }}
           >
-            {/* Cylindrical Roll Shadows where Papyrus Curls Around the Wooden Dowels */}
+            {/* Organic Hand-Painted Brushstroke SVG Filter Definition */}
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>
+                <filter id="papyrus-brush">
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.045"
+                    numOctaves="3"
+                    result="noise"
+                  />
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="noise"
+                    scale="2.2"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                  />
+                </filter>
+              </defs>
+            </svg>
+
+            {/* Warm sunlit gesso watercolor wash down the painting spine (NO hard box/border — softly lifts dark reed striations for crisp >8:1 readability!) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 82% 88% at 50% 48%, rgba(251,241,214,0.78) 0%, rgba(244,226,184,0.56) 54%, rgba(164,116,48,0.22) 86%, rgba(92,58,16,0.42) 100%)",
+              }}
+            />
+
+            {/* Cylindrical Roll Shadows */}
             <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 h-8 papyrus-curl-top z-20" />
             <div aria-hidden="true" className="pointer-events-none absolute bottom-0 inset-x-0 h-8 papyrus-curl-bottom z-20" />
 
-            {/* Subtle Sunlit Gold Dust Layer */}
+            {/* Subtle Sunlit Gold Dust */}
             <canvas
               ref={canvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 w-full h-full z-20"
             />
 
-            {/* Sunlit Ivory-Parchment Inner Writing Field (Leaves Real Raw Papyrus Margin Visible + >10:1 AAA Readability!) */}
-            <div
-              className="relative z-10 m-4 sm:m-5 px-4 sm:px-6 py-6 space-y-5 border border-[#966E28]/65"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(253,249,239,0.88) 0%, rgba(251,245,230,0.85) 50%, rgba(248,240,220,0.88) 100%)",
-                boxShadow: "inset 0 0 28px rgba(138, 96, 26, 0.14)",
-              }}
-            >
-              {/* 1. ROYAL HEADER & WINGED SUN-DISK CARTOUCHE */}
-              <div className="text-center space-y-2">
-                <p className="font-editorial text-[11px] font-bold uppercase tracking-[0.22em] text-[#7A5412]">
-                  ❖ {t("Grand Egyptian Museum · Giza", "المتحف المصري الكبير · الجيزة")} ❖
-                </p>
+            {/* DIRECTLY PAINTED ONTO THE RAW REEDS (Zero boxes, zero borders, zero UI cards) */}
+            <div className="relative z-10 px-7 sm:px-9 py-9 space-y-7">
+              {/* 1. HAND-PAINTED WINGED SUN DISK + ORGANIC ROPE CARTOUCHE */}
+              <div className="text-center space-y-3" style={{ mixBlendMode: "multiply" }}>
+                {/* Painted Winged Sun Disk & Lotus Flourish */}
+                <svg
+                  viewBox="0 0 360 56"
+                  className="w-full max-w-[320px] mx-auto"
+                  style={{ filter: "url(#papyrus-brush)" }}
+                  aria-hidden="true"
+                >
+                  {/* Left & Right Mineral-Pigment Wings */}
+                  <path
+                    d="M162 28 C122 10, 62 10, 12 22 C54 27, 108 32, 162 31 Z"
+                    fill="#B68022"
+                    fillOpacity="0.88"
+                    stroke="#6B420D"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d="M158 34 C118 33, 76 38, 34 45 C78 44, 120 40, 158 38 Z"
+                    fill="#16435E"
+                    fillOpacity="0.85"
+                  />
+                  <path
+                    d="M198 28 C238 10, 298 10, 348 22 C306 27, 252 32, 198 31 Z"
+                    fill="#B68022"
+                    fillOpacity="0.88"
+                    stroke="#6B420D"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d="M202 34 C242 33, 284 38, 326 45 C282 44, 240 40, 202 38 Z"
+                    fill="#16435E"
+                    fillOpacity="0.85"
+                  />
+                  {/* Red-Ochre Sun Disk */}
+                  <circle cx="180" cy="28" r="15" fill="#96381D" fillOpacity="0.9" stroke="#5C280E" strokeWidth="1.6" />
+                  <circle cx="180" cy="28" r="9" fill="#D49E32" fillOpacity="0.55" />
+                </svg>
 
-                <h2 className="font-editorial text-3xl sm:text-4xl font-bold tracking-wider text-[#142C40]">
+                {/* Hand-Painted Organic Shen-Rope Cartouche directly on the papyrus */}
+                <div className="relative flex flex-col items-center justify-center py-1" dir="ltr">
+                  <svg
+                    viewBox="0 0 320 76"
+                    className="w-full max-w-[290px] h-[72px]"
+                    style={{ filter: "url(#papyrus-brush)" }}
+                    aria-hidden="true"
+                  >
+                    {/* Soft ochre pigment wash inside cartouche */}
+                    <rect
+                      x="26"
+                      y="10"
+                      width="260"
+                      height="56"
+                      rx="28"
+                      fill="#DFBA68"
+                      fillOpacity="0.28"
+                    />
+                    {/* Hand-painted double rope outline */}
+                    <rect
+                      x="26"
+                      y="10"
+                      width="260"
+                      height="56"
+                      rx="28"
+                      fill="none"
+                      stroke="#7A4C10"
+                      strokeWidth="3.4"
+                    />
+                    <rect
+                      x="32"
+                      y="16"
+                      width="248"
+                      height="44"
+                      rx="22"
+                      fill="none"
+                      stroke="#96381D"
+                      strokeWidth="1.4"
+                      strokeDasharray="6 3"
+                    />
+                    {/* Shen-knot binding bar at right end of cartouche */}
+                    <line x1="292" y1="8" x2="292" y2="68" stroke="#6B420D" strokeWidth="4.5" strokeLinecap="round" />
+                  </svg>
+                  <span
+                    className="absolute text-2xl sm:text-[28px] tracking-[0.22em] text-[#170D04] font-bold"
+                    style={{
+                      textShadow:
+                        "0 0 10px rgba(252,242,212,0.95), 0 0 4px rgba(252,242,212,0.9)",
+                    }}
+                  >
+                    {userGlyphs.map((g) => g.glyph).join(" ")}
+                  </span>
+                </div>
+
+                {/* Hand-painted Bold Name & Bespoke Painted Title (feathered chalk halo + deep carbon/lapis ink) */}
+                <h2
+                  className="font-editorial text-3xl sm:text-4xl font-bold tracking-[0.12em] text-[#160C04] italic"
+                  style={{
+                    filter: "url(#papyrus-brush)",
+                    textShadow:
+                      "0 0 14px rgba(252,242,214,0.95), 0 0 6px rgba(252,242,214,0.95)",
+                  }}
+                >
                   {(state.visitorName.trim() || t("Royal Traveler", "الزائر الملكي")).toUpperCase()}
                 </h2>
-
-                {/* Clean Gold-Inked Winged Cartouche */}
-                <div className="flex items-center justify-center gap-2 py-0.5" dir="ltr">
-                  <svg width="58" height="20" viewBox="0 0 68 24" aria-hidden="true" className="shrink-0">
-                    <path d="M66 12 C46 3 22 4 3 9 C18 13 42 15 66 14 Z" fill="#C29230" stroke="#6E4B0C" strokeWidth="1" />
-                    <path d="M62 15 C45 14 28 16 14 19 C32 19 48 18 62 17 Z" fill="#17445E" />
-                  </svg>
-                  <div className="px-4 py-1 rounded-full border-2 border-[#8A6118] bg-[#FFFDF6]">
-                    <span className="text-xl tracking-[0.2em] text-[#1E1409]">
-                      {userGlyphs.map((g) => g.glyph).join(" ")}
-                    </span>
-                  </div>
-                  <svg width="58" height="20" viewBox="0 0 68 24" aria-hidden="true" className="shrink-0 scale-x-[-1]">
-                    <path d="M66 12 C46 3 22 4 3 9 C18 13 42 15 66 14 Z" fill="#C29230" stroke="#6E4B0C" strokeWidth="1" />
-                    <path d="M62 15 C45 14 28 16 14 19 C32 19 48 18 62 17 Z" fill="#17445E" />
-                  </svg>
-                </div>
-
-                <p className="font-editorial font-bold text-lg text-[#13425B]">
-                  {t(royalTitle.en, royalTitle.ar)}
-                </p>
-                <p className="text-xs text-[#543A12] font-medium">
-                  {t(
-                    `Only ${wrapped.titleRarityPct}% of 18,420 GEM visitors today earned this title`,
-                    `${wrapped.titleRarityPct}% فقط من 18,420 زائراً اليوم نالوا هذا اللقب`
-                  )}
+                <p
+                  className="font-editorial text-base sm:text-lg font-bold tracking-wide text-[#0F334A]"
+                  style={{
+                    textShadow:
+                      "0 0 12px rgba(252,242,214,0.96), 0 0 5px rgba(252,242,214,0.95)",
+                  }}
+                >
+                  {t(wrappedCopy.royalHeadlineEn, wrappedCopy.royalHeadlineAr)}
                 </p>
               </div>
 
-              {/* 2. HIGH-CONTRAST ROYAL CHRONICLE LEDGER (Crisp & Effortless to Read!) */}
-              <div className="border-y-2 border-double border-[#9A7126]/70 bg-[#F4EAD2]/75 py-3 px-1 grid grid-cols-4 divide-x divide-[#9A7126]/30 text-center">
-                <div className="px-1">
-                  <p className="font-editorial font-bold text-sm sm:text-base text-[#142C40] tabular-nums">
-                    {t(`Top ${wrapped.walkTopPct}%`, `أفضل ${wrapped.walkTopPct}%`)}
-                  </p>
-                  <p className="text-[10px] text-[#4E350F] font-semibold tabular-nums">
-                    {wrapped.estKm} km {t("Walked", "مسافة")}
-                  </p>
-                </div>
-                <div className="px-1">
-                  <p className="font-editorial font-bold text-sm sm:text-base text-[#8B3219] tabular-nums">
-                    -{wrapped.queueSavedMin}m
-                  </p>
-                  <p className="text-[10px] text-[#4E350F] font-semibold">
-                    {t("Queues Saved", "توفير انتظار")}
-                  </p>
-                </div>
-                <div className="px-1">
-                  <p className="font-editorial font-bold text-sm sm:text-base text-[#142C40]">
-                    {t(wrapped.discoveryHeadlineEn, wrapped.discoveryHeadlineAr)}
-                  </p>
-                  <p className="text-[10px] text-[#4E350F] font-semibold">
-                    {t(wrapped.discoverySubEn, wrapped.discoverySubAr)}
-                  </p>
-                </div>
-                <div className="px-1">
-                  <p className="font-editorial font-bold text-sm sm:text-base text-[#13425B] tabular-nums">
-                    +{wrapped.calmerPct}%
-                  </p>
-                  <p className="text-[10px] text-[#4E350F] font-semibold">
-                    {t("Calmer Pace", "هدوء المسار")}
-                  </p>
-                </div>
-              </div>
+              {/* Painted Red-Ochre & Egyptian-Blue Brush Divider */}
+              <svg
+                viewBox="0 0 360 18"
+                className="w-full h-4"
+                style={{ mixBlendMode: "multiply", filter: "url(#papyrus-brush)" }}
+                aria-hidden="true"
+              >
+                <path d="M12 9 Q 90 4, 180 9 T 348 9" fill="none" stroke="#8C5916" strokeWidth="2.2" />
+                <circle cx="180" cy="9" r="4" fill="#96381D" />
+                <circle cx="164" cy="9" r="2.2" fill="#17445E" />
+                <circle cx="196" cy="9" r="2.2" fill="#17445E" />
+              </svg>
 
-              {/* 3. ILLUSTRATED VISIT MAP WITH CRISP GALLERY-MATTED PHOTOS */}
+              {/* 2. HAND-PAINTED NILE JOURNEY VIGNETTES (Feathered directly into papyrus fibers!) */}
               <div className="space-y-2">
-                <div className="relative text-center px-6">
-                  <p className="font-editorial font-bold text-sm uppercase tracking-[0.14em] text-[#3B260A]">
-                    ✦ {t("Your Visit Map", "خريطة رحلتك")} ✦
-                  </p>
-                  <p className="text-[11px] text-[#6B4A14] font-medium">
-                    {t("Places You Walked Across GEM Today", "الأماكن التي زرتها اليوم في المتحف")}
-                  </p>
+                <p
+                  className="font-editorial font-bold text-sm uppercase tracking-[0.14em] text-[#4A2B06] text-center"
+                  style={{
+                    textShadow:
+                      "0 0 12px rgba(252,242,214,0.96), 0 0 5px rgba(252,242,214,0.95)",
+                  }}
+                >
+                  {t(wrappedCopy.trailSectionTitleEn, wrappedCopy.trailSectionTitleAr)}
+                </p>
 
-                  {/* Delicate Compass Rose */}
-                  <svg
-                    width="38"
-                    height="38"
-                    viewBox="0 0 48 48"
-                    aria-hidden="true"
-                    className="absolute -top-0.5 end-0"
-                  >
-                    <circle cx="24" cy="24" r="15" fill="none" stroke="#8A6118" strokeWidth="1.4" />
-                    <polygon points="24,5 27,20 24,24 21,20" fill="#8B3219" />
-                    <polygon points="24,43 27,28 24,24 21,28" fill="#17445E" />
-                    <polygon points="5,24 20,21 24,24 20,27" fill="#C29230" />
-                    <polygon points="43,24 28,21 24,24 28,27" fill="#C29230" />
-                    <circle cx="24" cy="24" r="4" fill="#17445E" />
-                  </svg>
-                </div>
-
-                {/* Seamless Winding Nile Trail + Crisp Framed Destination Photographs */}
                 <div className="relative w-full" style={{ height: `${mapHeight}px` }}>
                   <svg
                     viewBox={`0 0 420 ${mapHeight}`}
                     preserveAspectRatio="none"
                     className="absolute inset-0 w-full h-full pointer-events-none"
-                    aria-label="Route map connecting visited GEM halls"
+                    style={{ mixBlendMode: "multiply", filter: "url(#papyrus-brush)" }}
+                    aria-label="Hand-painted Nile trail connecting visited GEM halls"
                   >
-                    {/* Subtle Turquoise Nile Watercolor Ribbon */}
                     <path
-                      d={`M 236 4 C 278 ${mapHeight * 0.2}, 162 ${mapHeight * 0.35}, 212 ${mapHeight * 0.55} C 262 ${mapHeight * 0.72}, 174 ${mapHeight * 0.86}, 230 ${mapHeight - 4}`}
+                      d={`M 234 6 C 280 ${mapHeight * 0.22}, 158 ${mapHeight * 0.36}, 212 ${mapHeight * 0.56} C 266 ${mapHeight * 0.74}, 172 ${mapHeight * 0.88}, 228 ${mapHeight - 6}`}
                       fill="none"
-                      stroke="rgba(40, 132, 148, 0.22)"
-                      strokeWidth="20"
+                      stroke="#237382"
+                      strokeOpacity="0.32"
+                      strokeWidth="24"
                       strokeLinecap="round"
                     />
-
-                    {/* Winding Dashed Gold-Ochre Footpath */}
                     {pathD && (
                       <path
                         d={pathD}
                         fill="none"
-                        stroke="#7D5413"
+                        stroke="#8B3219"
+                        strokeOpacity="0.72"
                         strokeWidth="2.4"
-                        strokeDasharray="6 6"
+                        strokeDasharray="7 7"
                         strokeLinecap="round"
                       />
                     )}
-
-                    {/* Numbered Map Pins */}
                     {pins.map((p, idx) => (
                       <g key={idx} transform={`translate(${p.x}, ${p.y})`}>
-                        <path
-                          d="M 0 -15 C -7 -15 -11 -9 -11 -3 C -11 4 0 13 0 13 C 0 13 11 4 11 -3 C 11 -9 7 -15 0 -15 Z"
-                          fill="#D6A845"
-                          stroke="#5A3C09"
-                          strokeWidth="1.6"
-                        />
-                        <circle cx="0" cy="-4" r="5" fill="#142C40" />
+                        <circle cx="0" cy="0" r="8" fill="#B68022" fillOpacity="0.9" stroke="#5A360A" strokeWidth="1.4" />
                         <text
                           x="0"
-                          y="-1.5"
+                          y="3"
                           textAnchor="middle"
-                          fontSize="7"
+                          fontSize="9"
                           fontWeight="bold"
-                          fill="#FFFDF6"
+                          fill="#23150A"
                         >
                           {idx + 1}
                         </text>
@@ -520,55 +618,144 @@ export function GlowingBardyPapyrus({
                     ))}
                   </svg>
 
-                  {/* Crisp Full-Color Gallery-Matted Destination Prints (NO muddy multiply!) */}
+                  {/* Softly Feathered Watercolor-Blended Vignettes (ZERO white boxes or borders!) */}
                   {curatedStops.map((stop, idx) => {
                     const node = nodeMap.get(stop.zoneId);
                     const photo = getZonePhoto(stop.zoneId);
-                    const liked = state.sentimentByZone[stop.zoneId] === "liked";
                     const isLeft = idx % 2 === 0;
-                    const topPx = 10 + idx * mapRowH;
+                    const topPx = 6 + idx * mapRowH;
 
                     return (
                       <div
                         key={stop.zoneId}
-                        className={`absolute w-[44%] ${isLeft ? "start-0" : "end-0"}`}
+                        className={`absolute w-[44%] ${isLeft ? "start-0" : "end-0"} text-center`}
                         style={{ top: `${topPx}px` }}
                       >
-                        <div className="bg-[#FFFDF7] p-1.5 rounded-lg border border-[#B0883C]/65 shadow-[0_6px_16px_-6px_rgba(48,30,8,0.28)]">
-                          <div className="h-[74px] w-full rounded-sm overflow-hidden bg-obsidian">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={photo.src}
-                              alt={t(photo.alt_en, photo.alt_ar)}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <p className="font-editorial font-bold text-[10.5px] leading-snug text-[#1C130A] text-center pt-1.5 pb-0.5 px-0.5 line-clamp-2">
-                            {idx + 1}. {node ? t(node.label_en, node.label_ar) : stop.zoneId}
-                            {liked ? " ★" : ""}
-                          </p>
+                        <div
+                          className="h-[84px] w-full overflow-hidden"
+                          style={{
+                            mixBlendMode: "multiply",
+                            WebkitMaskImage:
+                              "radial-gradient(ellipse 84% 80% at 50% 50%, black 58%, transparent 100%)",
+                            maskImage:
+                              "radial-gradient(ellipse 84% 80% at 50% 50%, black 58%, transparent 100%)",
+                          }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={photo.src}
+                            alt={t(photo.alt_en, photo.alt_ar)}
+                            className="w-full h-full object-cover"
+                            style={{
+                              filter: "sepia(0.55) contrast(1.08) saturate(0.82) brightness(1.02)",
+                            }}
+                          />
                         </div>
+                        <p
+                          className="font-editorial italic font-bold text-xs leading-snug text-[#170D04] -mt-0.5 px-1 line-clamp-2"
+                          style={{
+                            textShadow:
+                              "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.98)",
+                          }}
+                        >
+                          {node ? t(node.label_en, node.label_ar).replace(/\s*\([^)]*\)/g, "") : stop.zoneId}
+                        </p>
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* 4. CRISP MYSTERY PHARAOH CIPHER FOOTER */}
-              <div className="border-y-2 border-double border-[#9A7126]/75 bg-[#F4EAD2]/80 px-3 py-3.5 text-center space-y-1.5">
-                <p className="font-editorial text-[11px] uppercase tracking-[0.16em] text-[#8B3219] font-bold">
-                  {t(
-                    "Mystery Cipher · Decode Your Kindred Pharaoh",
-                    "شفرة الملك المرتبط برحلتك"
-                  )}
-                </p>
-                <p className="text-2xl sm:text-3xl tracking-[0.26em] text-[#142C40]" dir="ltr">
+              {/* 3. PERSONAL KING SELFIE VIGNETTE (Painted directly onto the reeds when captured) */}
+              {primaryMember?.selfieDataUrl && (
+                <div className="flex flex-col items-center text-center space-y-1.5">
+                  <div
+                    className="w-36 h-36 overflow-hidden"
+                    style={{
+                      mixBlendMode: "multiply",
+                      WebkitMaskImage:
+                        "radial-gradient(circle at 50% 50%, black 60%, transparent 100%)",
+                      maskImage:
+                        "radial-gradient(circle at 50% 50%, black 60%, transparent 100%)",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={primaryMember.selfieDataUrl}
+                      alt={`${primaryMember.name} with ${primaryKing.name_en}`}
+                      className="w-full h-full object-cover"
+                      style={{ filter: "sepia(0.35) contrast(1.06)" }}
+                    />
+                  </div>
+                  <p
+                    className="font-editorial italic font-bold text-sm text-[#0F334A]"
+                    style={{
+                      textShadow:
+                        "0 0 10px rgba(252,242,214,0.96), 0 0 4px rgba(252,242,214,0.95)",
+                    }}
+                  >
+                    {t(
+                      `${primaryMember.name} & ${primaryKing.name_en}`,
+                      `${primaryMember.name} و${primaryKing.name_ar}`
+                    )}
+                  </p>
+                </div>
+              )}
+
+              {/* 4. ONLY WHAT YOU ACTUALLY DID — PROUD HANDS-ON MARKS (Never shows missed stations!) */}
+              {completedStations.length > 0 && (
+                <div className="text-center space-y-2 pt-1">
+                  <p
+                    className="font-editorial font-bold text-sm uppercase tracking-[0.14em] text-[#7A2410]"
+                    style={{
+                      textShadow:
+                        "0 0 12px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                    }}
+                  >
+                    ✦ {t("Be Proud of the Mark You Left on GEM", "افخر بالبصمة التي تركتها في المتحف")} ✦
+                  </p>
+                  <div className="space-y-2">
+                    {completedStations.map((st) => (
+                      <p
+                        key={st.code}
+                        className="font-editorial italic font-semibold text-sm text-[#1A0E05] leading-relaxed"
+                        style={{
+                          textShadow:
+                            "0 0 12px rgba(252,242,214,0.98), 0 0 5px rgba(252,242,214,0.98)",
+                        }}
+                      >
+                        <strong className="not-italic text-[#0F334A]">
+                          {t(st.title_en, st.title_ar)}
+                        </strong>{" "}
+                        — {t(st.materialImpact_en, st.materialImpact_ar)}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 5. PAINTED KINDRED CIPHER AT THE FOOT OF THE SCROLL */}
+              <div className="text-center space-y-1.5 pt-2">
+                <p
+                  className="text-3xl tracking-[0.28em] text-[#0F334A] font-bold"
+                  dir="ltr"
+                  style={{
+                    textShadow:
+                      "0 0 12px rgba(252,242,214,0.96), 0 0 4px rgba(252,242,214,0.96)",
+                  }}
+                >
                   {kindredGlyphs.map((g) => g.glyph).join(" ")}
                 </p>
-                <p className="text-[11px] text-[#543A12] font-medium">
+                <p
+                  className="font-editorial italic font-bold text-xs text-[#3B2107]"
+                  style={{
+                    textShadow:
+                      "0 0 10px rgba(252,242,214,0.98), 0 0 4px rgba(252,242,214,0.96)",
+                  }}
+                >
                   {t(
-                    `Ma'ak GEM · ${unvisitedCount} Visit #2 panels await · [Simulated Daily Benchmark]`,
-                    `معاك · ${unvisitedCount} قاعات تنتظر زيارتك الثانية · [محاكاة تجريبية]`
+                    `${wrapped.estKm} km walked · ${primaryKing.name_en} · Grand Egyptian Museum`,
+                    `${wrapped.estKm} كم مشياً · ${primaryKing.name_ar} · المتحف المصري الكبير`
                   )}
                 </p>
               </div>
@@ -576,7 +763,6 @@ export function GlowingBardyPapyrus({
           </div>
         )}
 
-        {/* Bottom Sculpted Walnut Hardwood & Antique-Brass Scroll Dowel */}
         <TurnedWoodBrassRoller
           onClick={onToggleUnroll}
           ariaLabel={isUnrolled ? t("Roll scroll shut", "لف البردية") : t("Unroll scroll", "فتح البردية")}

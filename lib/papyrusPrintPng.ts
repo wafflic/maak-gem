@@ -2,12 +2,13 @@ import { allNavNodes } from "./router";
 import type { BardyJourneyPlan, ScrollSignature } from "./bardyMath";
 import type { BardySessionState } from "./scrollStore";
 import {
-  ARCHETYPE_ROYAL_TITLES,
   matchKindredPharaoh,
   transliterateToCartouche,
 } from "./hieroglyphs";
 import { getZonePhoto } from "./zonePhotos";
 import { buildWrappedScrollStats } from "./artifactMatchingEngine";
+import { PHYSICAL_STATIONS } from "./physicalStations";
+import { buildPersonalizedWrappedCopy, getAssignedKingById } from "./assignedKings";
 
 const nodeLookup = new Map(allNavNodes.map((n) => [n.id, n]));
 
@@ -69,19 +70,47 @@ export async function downloadWrappedPapyrusPng(
 
   const displayName = (visitorName ?? state.visitorName).trim() || "TRAVELER";
   const userGlyphs = transliterateToCartouche(displayName);
-  const royalTitle =
-    ARCHETYPE_ROYAL_TITLES[plan.classification.primary.id] ??
-    ARCHETYPE_ROYAL_TITLES.icon_chaser;
 
   const wrapped = buildWrappedScrollStats(plan, state.sentimentByZone, state.activePivot);
   const stops = wrapped.curatedStops;
   const walkedIds = stops.map((s) => s.zoneId);
-  const kindred = matchKindredPharaoh(plan.classification.primary.id, walkedIds);
+  const primaryKing = getAssignedKingById(state.crewMembers[0]?.assignedKingId ?? "khufu");
+  const topStopNode = stops[0] ? nodeLookup.get(stops[0].zoneId) : undefined;
+  const selfiesCount = state.crewMembers.filter((m) => m.selfieZoneId !== null).length;
+  const wrappedCopy = buildPersonalizedWrappedCopy({
+    visitorName: displayName,
+    nationality: state.nationality,
+    career: state.career,
+    hobby: state.hobby,
+    groupChip: state.input.groupChip,
+    stepFree: state.input.accessibilityFlags.stepFree,
+    crewNames: state.crewMembers.map((m) => m.name),
+    primaryKing,
+    topHallLabelEn: topStopNode?.label_en ?? "Khufu's Solar Boat",
+    topHallLabelAr: topStopNode?.label_ar ?? "مركب خوفو",
+    stampedCount: state.stampedStationCodes.length,
+    estKm: String(wrapped.estKm),
+    selfiesCount,
+  });
+
+  const kindred = matchKindredPharaoh(plan.classification.primary.id, walkedIds, {
+    nationality: state.nationality,
+    career: state.career,
+    hobby: state.hobby,
+    groupChip: state.input.groupChip,
+    stepFree: state.input.accessibilityFlags.stepFree,
+    lowSensory: state.input.accessibilityFlags.lowSensory,
+    isVisit2: state.input.isVisit2,
+  });
   const kindredGlyphs = transliterateToCartouche(kindred.cipherLetters);
 
-  // Preload real El-Qaramous papyrus texture + every visited destination's real photo
-  const [papyrusImg, ...stopImages] = await Promise.all([
+  // Preload real El-Qaramous papyrus texture + every visited destination's real photo + first captured King Selfie
+  const firstSelfieMember = state.crewMembers.find((m) => m.selfieDataUrl);
+  const [papyrusImg, selfieImg, ...stopImages] = await Promise.all([
     loadCanvasImage("/images/papyrus_texture.jpg"),
+    firstSelfieMember?.selfieDataUrl
+      ? loadCanvasImage(firstSelfieMember.selfieDataUrl)
+      : Promise.resolve(null),
     ...stops.map((s) => loadCanvasImage(getZonePhoto(s.zoneId).src)),
   ]);
 
@@ -263,27 +292,37 @@ export async function downloadWrappedPapyrusPng(
   ctx.font = "600 32px 'Segoe UI Historic', 'Noto Sans Egyptian Hieroglyphs', serif";
   ctx.fillText(userGlyphs.map((g) => g.glyph).join(" "), leftCx, cartY + 37);
 
-  // Royal Title & Rarity Stamp
+  // Personalized Royal Headline & GEM Contributor Subtitle
   ctx.fillStyle = "#13425B";
-  ctx.font = "700 25px Georgia, serif";
-  const titleText = lang === "ar" ? royalTitle.ar : royalTitle.en;
-  ctx.fillText(titleText, leftCx, 326);
+  ctx.font = "700 20px Georgia, serif";
+  const titleText = lang === "ar" ? wrappedCopy.royalHeadlineAr : wrappedCopy.royalHeadlineEn;
+  ctx.fillText(titleText, leftCx, 318, 468);
 
-  ctx.fillStyle = "#543A12";
-  ctx.font = "600 17px system-ui, sans-serif";
+  ctx.fillStyle = "#8B3219";
+  ctx.font = "700 14px monospace";
   ctx.fillText(
-    lang === "ar"
-      ? `${wrapped.titleRarityPct}% فقط من 18,420 زائراً اليوم · ${signature.scrollCode}`
-      : `Only ${wrapped.titleRarityPct}% of 18,420 GEM visitors today · ${signature.scrollCode}`,
+    lang === "ar" ? wrappedCopy.contributionBadgeAr : wrappedCopy.contributionBadgeEn,
     leftCx,
-    358
+    344,
+    468
   );
 
-  // 2x2 Printed Scribe Chronicle Grid (Double-Ruled Ink Ledger)
+  ctx.fillStyle = "#543A12";
+  ctx.font = "600 13.5px system-ui, sans-serif";
+  ctx.fillText(
+    lang === "ar"
+      ? `لقد ساهمت في تجربة المتحف المصري الكبير · ${signature.scrollCode}`
+      : `You contributed to the GEM experience · ${signature.scrollCode}`,
+    leftCx,
+    368,
+    468
+  );
+
+  // 2x2 Printed Personalized Scribe Chronicle Grid
   const gridX = 148;
-  const gridY = 394;
+  const gridY = 390;
   const gridW = 468;
-  const gridH = 224;
+  const gridH = 210;
   ctx.fillStyle = "rgba(23, 68, 94, 0.08)";
   ctx.fillRect(gridX, gridY, gridW, gridH);
   ctx.strokeStyle = "#724E11";
@@ -299,22 +338,22 @@ export async function downloadWrappedPapyrusPng(
   const stats = [
     {
       val: lang === "ar" ? `أفضل ${wrapped.walkTopPct}%` : `Top ${wrapped.walkTopPct}%`,
-      sub: lang === "ar" ? `${wrapped.estKm} كم مسافة` : `${wrapped.estKm} km Walked`,
+      sub: lang === "ar" ? wrappedCopy.statWalkLabelAr : wrappedCopy.statWalkLabelEn,
       color: "#142C40",
     },
     {
-      val: `-${wrapped.queueSavedMin} min`,
-      sub: lang === "ar" ? "توفير انتظار" : "Queues Saved",
+      val: `-${wrapped.queueSavedMin}m`,
+      sub: lang === "ar" ? wrappedCopy.statMatchLabelAr : wrappedCopy.statMatchLabelEn,
       color: "#8B3219",
     },
     {
-      val: lang === "ar" ? wrapped.discoveryHeadlineAr : wrapped.discoveryHeadlineEn,
-      sub: lang === "ar" ? wrapped.discoverySubAr : wrapped.discoverySubEn,
+      val: `${state.stampedStationCodes.length} / 7`,
+      sub: lang === "ar" ? wrappedCopy.statStationsLabelAr : wrappedCopy.statStationsLabelEn,
       color: "#142C40",
     },
     {
-      val: `+${wrapped.calmerPct}%`,
-      sub: lang === "ar" ? "هدوء المسار" : "Calmer Pace",
+      val: `${selfiesCount > 0 ? "✓ " : ""}${primaryKing.name_en.replace(/^(King|Queen)\s+/i, "")}`,
+      sub: lang === "ar" ? wrappedCopy.statKingLabelAr : wrappedCopy.statKingLabelEn,
       color: "#13425B",
     },
   ];
@@ -324,63 +363,97 @@ export async function downloadWrappedPapyrusPng(
     const cx = gridX + (col + 0.5) * (gridW / 2);
     const cy = gridY + row * (gridH / 2);
     ctx.fillStyle = st.color;
-    ctx.font = "700 34px Georgia, serif";
-    ctx.fillText(st.val, cx, cy + 54);
+    ctx.font = "700 28px Georgia, serif";
+    ctx.fillText(st.val, cx, cy + 48, gridW / 2 - 18);
     ctx.fillStyle = "#4C320D";
-    ctx.font = "600 18px system-ui, sans-serif";
-    ctx.fillText(st.sub, cx, cy + 88);
+    ctx.font = "600 13.5px system-ui, sans-serif";
+    ctx.fillText(st.sub, cx, cy + 80, gridW / 2 - 18);
   });
 
-  // Bottom-Left Printed Mystery Kindred Pharaoh Cipher Plate
-  const ciphY = 668;
-  const ciphH = 266;
+  // ONLY Completed Hands-On Stations (never show missed stations!)
+  const stY = 616;
+  const doneStations = PHYSICAL_STATIONS.filter((st) =>
+    state.stampedStationCodes.includes(st.code)
+  );
+  if (doneStations.length > 0) {
+    ctx.fillStyle = "#8B3219";
+    ctx.font = "700 12.5px Georgia, serif";
+    const stationLine = doneStations
+      .map((st) => (lang === "ar" ? st.title_ar : st.title_en))
+      .join("  ✦  ");
+    ctx.fillText(stationLine, leftCx, stY + 14, gridW);
+  }
+
+  // Bottom-Left: Embedded King Selfie Polaroid + Kindred Cipher Plate
+  const ciphY = 648;
+  const ciphH = 294;
   ctx.fillStyle = "rgba(23, 68, 94, 0.10)";
   ctx.fillRect(gridX, ciphY, gridW, ciphH);
   ctx.strokeStyle = "#724E11";
   ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(gridX, ciphY);
-  ctx.lineTo(gridX + gridW, ciphY);
-  ctx.moveTo(gridX, ciphY + 7);
-  ctx.lineTo(gridX + gridW, ciphY + 7);
-  ctx.moveTo(gridX, ciphY + ciphH - 7);
-  ctx.lineTo(gridX + gridW, ciphY + ciphH - 7);
-  ctx.moveTo(gridX, ciphY + ciphH);
-  ctx.lineTo(gridX + gridW, ciphY + ciphH);
-  ctx.stroke();
+  ctx.strokeRect(gridX, ciphY, gridW, ciphH);
 
+  ctx.restore();
+
+  // Draw crisp embedded King Selfie Polaroid (outside multiply so colors stay vivid!)
+  const polX = gridX + 18;
+  const polY = ciphY + 18;
+  const polW = 166;
+  const polH = 204;
+  ctx.fillStyle = "#FFFDF6";
+  ctx.fillRect(polX, polY, polW, polH);
+  ctx.strokeStyle = "#8A6118";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(polX, polY, polW, polH);
+  if (selfieImg) {
+    ctx.drawImage(selfieImg, polX + 8, polY + 8, polW - 16, 146);
+  } else {
+    ctx.fillStyle = "#F4EAD2";
+    ctx.fillRect(polX + 8, polY + 8, polW - 16, 146);
+    ctx.fillStyle = "#6B4A14";
+    ctx.textAlign = "center";
+    ctx.font = "700 13px Georgia, serif";
+    ctx.fillText(primaryKing.name_en, polX + polW / 2, polY + 76, polW - 24);
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.fillText("Selfie Slot · Visit #2", polX + polW / 2, polY + 98, polW - 24);
+  }
+  ctx.fillStyle = "#1E1409";
+  ctx.textAlign = "center";
+  ctx.font = "700 11.5px Georgia, serif";
+  const selfieCaption = firstSelfieMember
+    ? `✓ ${firstSelfieMember.name} × ${getAssignedKingById(firstSelfieMember.assignedKingId).name_en}`
+    : `${displayName} · ${primaryKing.name_en}`;
+  ctx.fillText(selfieCaption, polX + polW / 2, polY + 182, polW - 14);
+
+  // Right side of bottom-left box: Kindred Cipher + Visit #2
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.textAlign = "center";
+  const rightCiphCx = gridX + 332;
   ctx.fillStyle = "#8B3219";
-  ctx.font = "700 15.5px Georgia, serif";
+  ctx.font = "700 13px Georgia, serif";
   ctx.fillText(
-    lang === "ar"
-      ? "شفرة الملك المرتبط برحلتك"
-      : "MYSTERY CIPHER · DECODE YOUR KINDRED PHARAOH",
-    leftCx,
-    ciphY + 46,
-    gridW - 28
+    lang === "ar" ? "شفرة الملك" : "KINDRED PHARAOH CIPHER",
+    rightCiphCx,
+    ciphY + 48,
+    256
   );
-
   ctx.fillStyle = "#142C40";
-  ctx.font = "600 44px 'Segoe UI Historic', 'Noto Sans Egyptian Hieroglyphs', serif";
-  ctx.fillText(kindredGlyphs.map((g) => g.glyph).join(" "), leftCx, ciphY + 118);
-
+  ctx.font = "600 32px 'Segoe UI Historic', 'Noto Sans Egyptian Hieroglyphs', serif";
+  ctx.fillText(kindredGlyphs.map((g) => g.glyph).join(" "), rightCiphCx, ciphY + 108, 256);
   ctx.fillStyle = "#3F290C";
-  ctx.font = "600 17px system-ui, sans-serif";
+  ctx.font = "600 14px system-ui, sans-serif";
   ctx.fillText(
     lang === "ar"
-      ? `${plan.unseenVisit2Zones.length} قاعات جديدة تنتظر زيارتك الثانية`
-      : `${plan.unseenVisit2Zones.length} Unseen Halls Await Your Visit #2`,
-    leftCx,
-    ciphY + 172
+      ? `${plan.unseenVisit2Zones.length} قاعات جديدة للزيارة الثانية`
+      : `${plan.unseenVisit2Zones.length} Unseen Halls for Visit #2`,
+    rightCiphCx,
+    ciphY + 162,
+    256
   );
-
   ctx.fillStyle = "#6B4A14";
-  ctx.font = "500 15px monospace";
-  ctx.fillText(
-    `MA'AK GEM · OFFICIAL PRINT EDITION · ${signature.scrollCode}`,
-    leftCx,
-    ciphY + 224
-  );
+  ctx.font = "500 12.5px monospace";
+  ctx.fillText(`MA'AK GEM · ${signature.scrollCode}`, rightCiphCx, ciphY + 258, 440);
 
   // Vertical Hand-Inked Column Divider Rule
   ctx.strokeStyle = "rgba(114, 78, 17, 0.55)";
@@ -401,13 +474,14 @@ export async function downloadWrappedPapyrusPng(
   const mapMidY = 556;
 
   ctx.fillStyle = "#3B260A";
-  ctx.font = "700 28px Georgia, serif";
+  ctx.font = "700 25px Georgia, serif";
   ctx.fillText(
     lang === "ar"
-      ? "✦ خريطة رحلتك المطبوعة عبر المتحف المصري الكبير ✦"
-      : "✦ YOUR PRINTED VISIT MAP · PLACES WALKED ACROSS GEM ✦",
+      ? `✦ ${wrappedCopy.trailSectionTitleAr} ✦`
+      : `✦ ${wrappedCopy.trailSectionTitleEn} ✦`,
     mapMidX - 24,
-    144
+    144,
+    1000
   );
   ctx.fillStyle = "#724E11";
   ctx.font = "600 17px system-ui, sans-serif";

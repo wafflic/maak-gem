@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -10,13 +10,14 @@ import {
 } from "../../lib/scrollStore";
 import { getZonePhoto } from "../../lib/zonePhotos";
 import {
-  ARCHETYPE_ROYAL_TITLES,
   GARDINER_MAP,
   matchKindredPharaoh,
   transliterateToCartouche,
 } from "../../lib/hieroglyphs";
 import { buildWrappedScrollStats } from "../../lib/artifactMatchingEngine";
 import { SCENIC_ZONE_META, VIBE_STAMPS } from "../../lib/scenicProfiles";
+import { PHYSICAL_STATIONS } from "../../lib/physicalStations";
+import { buildPersonalizedWrappedCopy, getAssignedKingById } from "../../lib/assignedKings";
 import { GlowingBardyPapyrus } from "../../components/GlowingBardyPapyrus";
 import { LiveMathDrawer } from "../../components/LiveMathDrawer";
 import { TransitGuideCard } from "../../components/TransitGuideCard";
@@ -27,7 +28,7 @@ const nodeMap = new Map(allNavNodes.map((n) => [n.id, n]));
 export default function MyBardyPage() {
   const router = useRouter();
   const { lang, t } = useLang();
-  const { state, plan, signature, crewScore, setVisitorName, startVisit2 } =
+  const { state, plan, artifactMatch, signature, crewScore, setVisitorName, startVisit2 } =
     useBardySession();
 
   const [scrollUnrolled, setScrollUnrolled] = useState(true);
@@ -36,6 +37,7 @@ export default function MyBardyPage() {
   const [cipherSolved, setCipherSolved] = useState(false);
   const [decodeError, setDecodeError] = useState(false);
   const [orderedPrinted, setOrderedPrinted] = useState(false);
+  const [reservedMerch, setReservedMerch] = useState<Record<string, boolean>>({});
   const [downloadingPng, setDownloadingPng] = useState(false);
 
   const wrappedStats = useMemo(
@@ -43,22 +45,77 @@ export default function MyBardyPage() {
     [plan, state.sentimentByZone, state.activePivot]
   );
 
-  const royalTitle =
-    ARCHETYPE_ROYAL_TITLES[plan.classification.primary.id] ??
-    ARCHETYPE_ROYAL_TITLES.icon_chaser;
-
   const curatedStops = useMemo(() => {
     const filtered = plan.stops.filter((s) => state.sentimentByZone[s.zoneId] !== "disliked");
     return filtered.length > 0 ? filtered : plan.stops;
   }, [plan.stops, state.sentimentByZone]);
 
+  const primaryKing = getAssignedKingById(
+    state.crewMembers[0]?.assignedKingId ?? "khufu"
+  );
+  const topStopNode = curatedStops[0] ? nodeMap.get(curatedStops[0].zoneId) : undefined;
+  const selfiesCount = state.crewMembers.filter((m) => m.selfieZoneId !== null).length;
+  const wrappedCopy = useMemo(
+    () =>
+      buildPersonalizedWrappedCopy({
+        visitorName: state.visitorName,
+        nationality: state.nationality,
+        career: state.career,
+        hobby: state.hobby,
+        groupChip: state.input.groupChip,
+        stepFree: state.input.accessibilityFlags.stepFree,
+        crewNames: state.crewMembers.map((m) => m.name),
+        primaryKing,
+        topHallLabelEn: topStopNode?.label_en ?? "Khufu's Solar Boat",
+        topHallLabelAr: topStopNode?.label_ar ?? "مركب خوفو",
+        stampedCount: state.stampedStationCodes.length,
+        estKm: String(wrappedStats.estKm),
+        selfiesCount,
+      }),
+    [
+      state.visitorName,
+      state.nationality,
+      state.career,
+      state.hobby,
+      state.input.groupChip,
+      state.input.accessibilityFlags.stepFree,
+      state.crewMembers,
+      primaryKing,
+      topStopNode,
+      state.stampedStationCodes.length,
+      wrappedStats.estKm,
+      selfiesCount,
+    ]
+  );
+
   const kindred = useMemo(
     () =>
       matchKindredPharaoh(
         plan.classification.primary.id,
-        curatedStops.map((s) => s.zoneId)
+        curatedStops.map((s) => s.zoneId),
+        {
+          nationality: state.nationality,
+          career: state.career,
+          hobby: state.hobby,
+          groupChip: state.input.groupChip,
+          stepFree: state.input.accessibilityFlags.stepFree,
+          lowSensory: state.input.accessibilityFlags.lowSensory,
+          isVisit2: state.input.isVisit2,
+          topArtifactZoneId: artifactMatch.ranked[0]?.artifact.zoneId,
+        }
       ),
-    [plan.classification.primary.id, curatedStops]
+    [
+      plan.classification.primary.id,
+      curatedStops,
+      state.nationality,
+      state.career,
+      state.hobby,
+      state.input.groupChip,
+      state.input.accessibilityFlags.stepFree,
+      state.input.accessibilityFlags.lowSensory,
+      state.input.isVisit2,
+      artifactMatch.ranked,
+    ]
   );
 
   const rosettaEntries = useMemo(() => {
@@ -125,20 +182,20 @@ export default function MyBardyPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <h1 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-obsidian">
-              {t("Where You Walked Today", "Ø§Ù„Ø£Ù…Ø§ÙƒÙ† Ø§Ù„ØªÙŠ Ø²Ø±ØªÙ‡Ø§ Ø§Ù„ÙŠÙˆÙ…")}
+              {t("Where You Walked Today", "الأماكن التي زرتها اليوم")}
             </h1>
             <p className="text-sm text-stone">
               {t(
                 "Your personal photo trail across the Grand Egyptian Museum.",
-                "Ø±Ø­Ù„ØªÙƒ Ø§Ù„Ù…ØµÙˆÙ‘Ø±Ø© Ø¹Ø¨Ø± Ù‚Ø§Ø¹Ø§Øª Ø§Ù„Ù…ØªØ­Ù Ø§Ù„Ù…ØµØ±ÙŠ Ø§Ù„ÙƒØ¨ÙŠØ±."
+                "رحلتك المصوّرة عبر قاعات المتحف المصري الكبير."
               )}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-stone tabular-nums">
             <span className="font-semibold text-teal">
-              {plan.stops.length} {t("areas", "Ù‚Ø§Ø¹Ø§Øª")}
+              {plan.stops.length} {t("areas", "قاعات")}
             </span>
-            <span>Â·</span>
+            <span>·</span>
             <span>{plan.totalWalkMin + plan.totalDwellMin}m</span>
           </div>
         </div>
@@ -173,7 +230,7 @@ export default function MyBardyPage() {
                   </span>
                   {sentiment === "liked" && (
                     <span className="absolute top-3 end-3 px-2.5 py-1 rounded-full bg-gold-bright text-obsidian text-[11px] font-bold">
-                      â™¥ {t("Loved", "Ø£Ø¹Ø¬Ø¨Ù†ÙŠ")}
+                      ♥ {t("Loved", "أعجبني")}
                     </span>
                   )}
                   <div className="absolute bottom-3 inset-x-4 text-white">
@@ -192,19 +249,19 @@ export default function MyBardyPage() {
       <section className="space-y-6 pt-8 border-t border-black/8 no-print">
         <div className="text-center space-y-2 max-w-xl mx-auto">
           <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-obsidian">
-            {t("Your Authentic BARDY Papyrus", "Ø¨Ø±Ø¯ÙŠØªÙƒ Ø§Ù„Ù…Ù„ÙƒÙŠØ© Ø§Ù„Ø£ØµÙ„ÙŠØ©")}
+            {t("Your Authentic BARDY Papyrus", "برديتك الملكية الأصلية")}
           </h2>
           <p className="text-sm text-stone">
             {t(
-              "Hand-inked royal aesthetic over genuine El-Qaramous papyrus proportionsâ€”with your Royal Cartouche, Wrapped stats & hidden Kindred Pharaoh cipher.",
-              "Ø¨ØªØµÙ…ÙŠÙ… ÙˆØ£Ø¨Ø¹Ø§Ø¯ ÙˆØ±Ù‚ Ø§Ù„Ø¨Ø±Ø¯ÙŠ Ø§Ù„Ù…ØµØ±ÙŠ Ø§Ù„Ø£ØµÙ„ÙŠâ€”Ù…Ø¹ Ø®Ø±Ø·ÙˆØ´Ùƒ Ø§Ù„Ù…Ù„ÙƒÙŠØŒ Ù…Ù„Ø®Øµ Ø±Ø­Ù„ØªÙƒ ÙˆÙ„ØºØ² Ø§Ù„Ù…Ù„Ùƒ."
+              "Hand-inked royal aesthetic over genuine El-Qaramous papyrus proportions—with your Royal Cartouche, Wrapped stats & hidden Kindred Pharaoh cipher.",
+              "بتصميم وأبعاد ورق البردي المصري الأصلي—مع خرطوشك الملكي، ملخص رحلتك ولغز الملك."
             )}
           </p>
 
           {/* Clean Name Input Sitting Outside the Papyrus */}
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5 no-print">
             <label htmlFor="cartouche-name" className="text-xs font-medium text-stone">
-              {t("Inscribe your name:", "Ø§Ù†Ù‚Ø´ Ø§Ø³Ù…Ùƒ:")}
+              {t("Inscribe your name:", "انقش اسمك:")}
             </label>
             <input
               id="cartouche-name"
@@ -224,15 +281,15 @@ export default function MyBardyPage() {
             compact
             title={t(
               `Listen to ${state.visitorName}'s Personal GEM Wrapped Recap`,
-              `Ø§Ø³ØªÙ…Ø¹ Ù„Ù…Ù„Ø®Øµ Ø±Ø­Ù„Ø© ${state.visitorName} ÙÙŠ Ø§Ù„Ù…ØªØ­Ù`
+              `استمع لملخص رحلة ${state.visitorName} في المتحف`
             )}
             scriptEn={`Welcome back, ${state.visitorName}. Today you walked ${curatedStops.length} specially matched halls across the Grand Egyptian Museum, earning a rare royal scroll inscribed with your own cartouche. Along your path you discovered ${curatedStops
               .slice(0, 3)
               .map((s) => nodeMap.get(s.zoneId)?.label_en ?? s.zoneId)
               .join(", ")}. Before leaving Gate 2, try decoding your Kindred Pharaoh cipher below to unlock your second visit.`}
-            scriptAr={`Ø£Ù‡Ù„Ø§Ù‹ Ø¨Ùƒ ÙŠØ§ ${state.visitorName}. Ø§Ø³ØªÙƒØ´ÙØª Ø§Ù„ÙŠÙˆÙ… ${curatedStops.length} Ù‚Ø§Ø¹Ø§Øª Ù…Ø®ØµØµØ© Ù„Ùƒ ÙÙŠ Ø§Ù„Ù…ØªØ­Ù Ø§Ù„Ù…ØµØ±ÙŠ Ø§Ù„ÙƒØ¨ÙŠØ±ØŒ ÙˆÙ†Ù‚Ø´Øª Ø§Ø³Ù…Ùƒ Ø¨Ø§Ù„Ù‡ÙŠØ±ÙˆØºÙ„ÙŠÙÙŠØ© Ø¹Ù„Ù‰ Ø¨Ø±Ø¯ÙŠØ© BARDY Ø§Ù„Ø®Ø§ØµØ© Ø¨Ùƒ. Ù‚Ø¨Ù„ Ù…ØºØ§Ø¯Ø±Ø© Ø¨ÙˆØ§Ø¨Ø© 2ØŒ Ø¬Ø±Ù‘Ø¨ ÙÙƒ Ø´ÙØ±Ø© Ø§Ù„Ù…Ù„Ùƒ Ø§Ù„Ù…Ø±ØªØ¨Ø· Ø¨Ø±Ø­Ù„ØªÙƒ Ø¨Ø§Ù„Ø£Ø³ÙÙ„.`}
-            badgeEn="AI Voice Recap Â· My GEM Wrapped"
-            badgeAr="Ù…Ù„Ø®Øµ ØµÙˆØªÙŠ Ø°ÙƒÙŠ Â· Ø¨Ø±Ø¯ÙŠØªÙŠ"
+            scriptAr={`أهلاً بك يا ${state.visitorName}. استكشفت اليوم ${curatedStops.length} قاعات مخصصة لك في المتحف المصري الكبير، ونقشت اسمك بالهيروغليفية على بردية BARDY الخاصة بك. قبل مغادرة بوابة 2، جرّب فك شفرة الملك المرتبط برحلتك بالأسفل.`}
+            badgeEn="AI Voice Recap · My GEM Wrapped"
+            badgeAr="ملخص صوتي ذكي · برديتي"
           />
         </div>
 
@@ -240,6 +297,7 @@ export default function MyBardyPage() {
           plan={plan}
           state={state}
           signature={signature}
+          crewScoreTotal={crewScore.total}
           isUnrolled={scrollUnrolled}
           onToggleUnroll={() => setScrollUnrolled((o) => !o)}
           t={t}
@@ -251,14 +309,14 @@ export default function MyBardyPage() {
           <div className="gallery-sheet rounded-2xl p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-editorial font-bold text-base text-obsidian">
-                {t("Decode Your Kindred Pharaoh", "ÙÙƒ Ø´ÙØ±Ø© Ø§Ù„Ù…Ù„Ùƒ Ø§Ù„Ù…Ø±ØªØ¨Ø· Ø¨Ùƒ")}
+                {t("Decode Your Kindred Pharaoh", "فك شفرة الملك المرتبط بك")}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowRosetta((v) => !v)}
                 className="min-h-[36px] px-3 rounded-full text-xs font-semibold border border-black/15 text-teal hover:border-teal cursor-pointer"
               >
-                {showRosetta ? t("Hide Rosetta Key", "Ø¥Ø®ÙØ§Ø¡ Ø§Ù„Ù…ÙØªØ§Ø­") : t("Show Rosetta Key", "Ù…ÙØªØ§Ø­ Ø±Ø´ÙŠØ¯")}
+                {showRosetta ? t("Hide Rosetta Key", "إخفاء المفتاح") : t("Show Rosetta Key", "مفتاح رشيد")}
               </button>
             </div>
 
@@ -292,7 +350,7 @@ export default function MyBardyPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleCheckCipher();
                   }}
-                  placeholder={t("Type decoded royal nameâ€¦", "Ø§ÙƒØªØ¨ Ø§Ø³Ù… Ø§Ù„Ù…Ù„Ùƒâ€¦")}
+                  placeholder={t("Type decoded royal name…", "اكتب اسم الملك…")}
                   className="flex-1 min-w-[160px] min-h-[42px] rounded-full border border-black/15 bg-alabaster px-4 text-xs font-mono uppercase text-obsidian"
                 />
                 <button
@@ -300,7 +358,7 @@ export default function MyBardyPage() {
                   onClick={handleCheckCipher}
                   className="min-h-[42px] px-4 rounded-full bg-obsidian text-white hover:bg-teal text-xs font-semibold cursor-pointer"
                 >
-                  {t("Decode", "ØªØ£ÙƒÙŠØ¯")}
+                  {t("Decode", "تأكيد")}
                 </button>
                 <button
                   type="button"
@@ -310,13 +368,13 @@ export default function MyBardyPage() {
                   }}
                   className="min-h-[42px] px-3.5 rounded-full border border-black/12 text-xs text-stone hover:text-obsidian cursor-pointer"
                 >
-                  {t("Reveal", "ÙƒØ´Ù")}
+                  {t("Reveal", "كشف")}
                 </button>
               </div>
             ) : (
               <div className="rounded-xl bg-teal/10 border border-teal/25 p-3.5 space-y-1">
                 <p className="font-editorial font-bold text-sm text-teal">
-                  âœ“ {t(kindred.displayName_en, kindred.displayName_ar)}
+                  ✓ {t(kindred.displayName_en, kindred.displayName_ar)}
                 </p>
                 <p className="text-xs text-obsidian/85">
                   {t(kindred.connection_en, kindred.connection_ar)}
@@ -325,7 +383,7 @@ export default function MyBardyPage() {
             )}
             {decodeError && (
               <p className="text-xs text-terracotta">
-                {t("Try againâ€”tap Show Rosetta Key above!", "Ø­Ø§ÙˆÙ„ Ù…Ø¬Ø¯Ø¯Ø§Ù‹ Ø¨Ø§Ø³ØªØ®Ø¯Ø§Ù… Ù…ÙØªØ§Ø­ Ø±Ø´ÙŠØ¯ Ø¨Ø§Ù„Ø£Ø¹Ù„Ù‰!")}
+                {t("Try again—tap Show Rosetta Key above!", "حاول مجدداً باستخدام مفتاح رشيد بالأعلى!")}
               </p>
             )}
           </div>
@@ -334,14 +392,14 @@ export default function MyBardyPage() {
           <div className="gallery-sheet rounded-2xl p-5 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-editorial font-bold text-base text-obsidian">
-                {t("Collect This Printed Papyrus at Gate 2", "Ø§Ø·Ø¨Ø¹ Ù‡Ø°Ù‡ Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ø£ØµÙ„ÙŠØ© Ø¹Ù†Ø¯ Ø¨ÙˆØ§Ø¨Ø© 2")}
+                {t("Collect This Printed Papyrus at Gate 2", "اطبع هذه البردية الأصلية عند بوابة 2")}
               </p>
               <span className="font-mono text-sm font-bold text-teal">220 EGP</span>
             </div>
             <p className="text-xs text-stone">
               {t(
-                "Authentic El-Qaramous Egyptian papyrus fitted with openable gold scroll rollersâ€”printed in 8 seconds as you exit.",
-                "ÙˆØ±Ù‚ Ø¨Ø±Ø¯ÙŠ Ù…ØµØ±ÙŠ Ø£ØµÙ„ÙŠ Ù…Ù† Ø§Ù„Ù‚Ø±Ø§Ù…ÙˆØµ Ø¨Ø£Ø·Ø±Ø§Ù Ø°Ù‡Ø¨ÙŠØ© Ù‚Ø§Ø¨Ù„Ø© Ù„Ù„ÙØªØ­ ÙŠÙØ·Ø¨Ø¹ ÙÙŠ 8 Ø«ÙˆØ§Ù†Ù Ø¹Ù†Ø¯ Ø§Ù„Ø®Ø±ÙˆØ¬."
+                "Authentic El-Qaramous Egyptian papyrus fitted with openable gold scroll rollers—printed in 8 seconds as you exit.",
+                "ورق بردي مصري أصلي من القراموص بأطراف ذهبية قابلة للفتح يُطبع في 8 ثوانٍ عند الخروج."
               )}
             </p>
             <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
@@ -351,8 +409,8 @@ export default function MyBardyPage() {
                 className="min-h-[46px] rounded-full bg-obsidian text-gold-bright hover:bg-teal hover:text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 {orderedPrinted
-                  ? t("âœ“ Ready at Gate 2 Print Bar", "âœ“ Ø¬Ø§Ù‡Ø² Ø¹Ù†Ø¯ Ø¨ÙˆØ§Ø¨Ø© 2")
-                  : t("Order Printed Scroll (220 EGP)", "Ø§Ø·Ù„Ø¨ Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ù…Ø·Ø¨ÙˆØ¹Ø© (220 Ø¬.Ù…)")}
+                  ? t("✓ Ready at Gate 2 Print Bar", "✓ جاهز عند بوابة 2")
+                  : t("Order Printed Scroll (220 EGP)", "اطلب البردية المطبوعة (220 ج.م)")}
               </button>
               <button
                 type="button"
@@ -361,8 +419,8 @@ export default function MyBardyPage() {
                 className="min-h-[46px] rounded-full bg-white text-obsidian border border-black/15 hover:border-obsidian text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
               >
                 {downloadingPng
-                  ? t("Rendering Wide Papyrus PNGâ€¦", "Ø¬Ø§Ø±ÙŠ ØªØ¬Ù‡ÙŠØ² Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ø¹Ø±ÙŠØ¶Ø©â€¦")
-                  : t("Save Wide Printed Scroll (PNG)", "Ø­ÙØ¸ Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ø¹Ø±ÙŠØ¶Ø© Ù„Ù„Ø·Ø¨Ø§Ø¹Ø© (PNG)")}
+                  ? t("Rendering Wide Papyrus PNG…", "جاري تجهيز البردية العريضة…")
+                  : t("Save Wide Printed Scroll (PNG)", "حفظ البردية العريضة للطباعة (PNG)")}
               </button>
             </div>
             <button
@@ -370,16 +428,142 @@ export default function MyBardyPage() {
               onClick={handlePrintPocketCard}
               className="w-full min-h-[44px] rounded-full bg-alabaster text-obsidian border border-black/12 hover:border-obsidian text-xs font-semibold cursor-pointer transition-colors"
             >
-              ðŸ–¨ {t("Print Wide Landscape Papyrus Broadsheet", "Ø·Ø¨Ø§Ø¹Ø© Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ø¹Ø±ÙŠØ¶Ø© (Ù†Ø³Ø®Ø© ÙˆØ±Ù‚ÙŠØ© Ø£ÙÙ‚ÙŠØ©)")}
+              🖨 {t("Print Wide Landscape Papyrus Broadsheet", "طباعة البردية العريضة (نسخة ورقية أفقية)")}
             </button>
+          </div>
+
+          {/* GEM Boutique: Custom Cartouche Necklace & Bracelet Mockups */}
+          <div className="gallery-sheet rounded-2xl p-5 space-y-4">
+            <div className="space-y-1">
+              <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-gold-text">
+                ✦ {t("GEM Boutique · Wear Your Personal Cartouche", "متجر المتحف · ارتدِ خرطوشك الملكي")}
+              </p>
+              <h3 className="font-editorial font-bold text-lg text-obsidian">
+                {t(
+                  `Handcrafted Gold Jewelry Engraved with ${state.visitorName.toUpperCase()}'s Cartouche`,
+                  `مجوهرات ذهبية منقوشة بخرطوش ${state.visitorName.toUpperCase()} الشخصي`
+                )}
+              </h3>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              {/* Cartouche Gold Necklace Mockup */}
+              <div className="rounded-xl border border-black/10 bg-alabaster/70 overflow-hidden flex flex-col">
+                <div className="relative aspect-[4/3] w-full bg-obsidian overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/merch-cartouche-necklace.jpg"
+                    alt={t("18k Gold Cartouche Necklace mockup", "تصميم قلادة الخرطوش الذهبي")}
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Live Personal Hieroglyphic Cartouche Preview engraved vertically */}
+                  <div
+                    dir="ltr"
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  >
+                    <span
+                      className="px-2 py-1 rounded-full bg-[#3D2608]/55 backdrop-blur-[1px] text-[#F7DC94] text-sm tracking-[0.18em] font-semibold shadow-sm"
+                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.65)" }}
+                    >
+                      {visitorGlyphs}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-editorial font-bold text-sm text-obsidian">
+                        {t("18k Gold Cartouche Necklace", "قلادة الخرطوش الذهبي")}
+                      </p>
+                      <span className="font-mono text-xs font-bold text-teal">1,450 EGP</span>
+                    </div>
+                    <p className="text-[11px] text-stone mt-0.5">
+                      {t(
+                        "Hammered gold-vermeil cartouche engraved with your hieroglyphic name at Gate 2.",
+                        "خرطوش مطلي بالذهب منقوش باسمك الهيروغليفي عند بوابة 2."
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReservedMerch((prev) => ({ ...prev, necklace: !prev.necklace }))
+                    }
+                    className={`w-full min-h-[40px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                      reservedMerch.necklace
+                        ? "bg-teal text-white"
+                        : "bg-obsidian text-gold-bright hover:bg-teal hover:text-white"
+                    }`}
+                  >
+                    {reservedMerch.necklace
+                      ? t("✓ Reserved at Gate 2 Boutique", "✓ محجوزة في متجر بوابة 2")
+                      : t("Reserve Necklace at Gate 2", "احجز القلادة عند بوابة 2")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Cartouche Gold & Lapis Bracelet Mockup */}
+              <div className="rounded-xl border border-black/10 bg-alabaster/70 overflow-hidden flex flex-col">
+                <div className="relative aspect-[4/3] w-full bg-obsidian overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/merch-cartouche-bracelet.jpg"
+                    alt={t("Gold and Lapis Cartouche Bracelet mockup", "تصميم سوار الخرطوش بالذهب واللازورد")}
+                    className="w-full h-full object-cover"
+                  />
+                  <div
+                    dir="ltr"
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  >
+                    <span
+                      className="px-2.5 py-1 rounded-full bg-[#142C40]/65 backdrop-blur-[1px] text-[#F7DC94] text-sm tracking-[0.18em] font-semibold shadow-sm"
+                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.65)" }}
+                    >
+                      {visitorGlyphs}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-editorial font-bold text-sm text-obsidian">
+                        {t("Gold & Lapis Cartouche Cuff", "سوار الخرطوش بالذهب واللازورد")}
+                      </p>
+                      <span className="font-mono text-xs font-bold text-teal">1,850 EGP</span>
+                    </div>
+                    <p className="text-[11px] text-stone mt-0.5">
+                      {t(
+                        "Artisanal Egyptian gold cuff inlaid with deep lapis lazuli and your personal cartouche.",
+                        "سوار ذهبي مطعّم باللازورد الأزرق يحمل خرطوشك الشخصي."
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReservedMerch((prev) => ({ ...prev, bracelet: !prev.bracelet }))
+                    }
+                    className={`w-full min-h-[40px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                      reservedMerch.bracelet
+                        ? "bg-teal text-white"
+                        : "bg-obsidian text-gold-bright hover:bg-teal hover:text-white"
+                    }`}
+                  >
+                    {reservedMerch.bracelet
+                      ? t("✓ Reserved at Gate 2 Boutique", "✓ محجوز في متجر بوابة 2")
+                      : t("Reserve Bracelet at Gate 2", "احجز السوار عند بوابة 2")}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Leaving GEM Gate 2: Uber Fare Estimator + Cairo Metro Back to Hotel */}
           <TransitGuideCard direction="from_gem" />
           <p className="text-[11px] text-stone text-center leading-relaxed px-2">
             {t(
-              "Gate 2 Rideshare Bay (Remayah Sq) Â· Parking at Gates 3â€“6 (EGOTH) Â· Single Entry â€” No Re-entry once you exit Gate 2.",
-              "Ù…ÙˆÙ‚Ù Ø£ÙˆØ¨Ø± ÙˆÙƒØ±ÙŠÙ… Ø¹Ù†Ø¯ Ø¨ÙˆØ§Ø¨Ø© 2 (Ù…ÙŠØ¯Ø§Ù† Ø§Ù„Ø±Ù…Ø§ÙŠØ©) Â· Ù…ÙˆØ§Ù‚Ù Ø§Ù„Ø³ÙŠØ§Ø±Ø§Øª Ø¹Ù†Ø¯ Ø¨ÙˆØ§Ø¨Ø§Øª 3â€“6 (Ø¥ÙŠØ¬ÙˆØ«) Â· Ø§Ù„ØªØ°ÙƒØ±Ø© Ù„Ø¯Ø®ÙˆÙ„ ÙˆØ§Ø­Ø¯ ÙÙ‚Ø· Ø¨Ø¯ÙˆÙ† Ø¥Ø¹Ø§Ø¯Ø© Ø¯Ø®ÙˆÙ„."
+              "Gate 2 Rideshare Bay (Remayah Sq) · Parking at Gates 3–6 (EGOTH) · Single Entry — No Re-entry once you exit Gate 2.",
+              "موقف أوبر وكريم عند بوابة 2 (ميدان الرماية) · مواقف السيارات عند بوابات 3–6 (إيجوث) · التذكرة لدخول واحد فقط بدون إعادة دخول."
             )}
           </p>
 
@@ -392,14 +576,14 @@ export default function MyBardyPage() {
             }}
             className="w-full min-h-[48px] rounded-full bg-white text-teal border border-teal/40 hover:bg-teal hover:text-white text-xs font-semibold cursor-pointer"
           >
-            {t("Plan My Visit #2 (Unlock Unvisited Halls) â†’", "Ø®Ø·Ø· Ù„Ø²ÙŠØ§Ø±ØªÙŠ Ø§Ù„Ø«Ø§Ù†ÙŠØ© (Ø§ÙƒØªØ´Ù Ù‚Ø§Ø¹Ø§Øª Ø¬Ø¯ÙŠØ¯Ø©) â†")}
+            {t("Plan My Visit #2 (Unlock Unvisited Halls) →", "خطط لزيارتي الثانية (اكتشف قاعات جديدة) ←")}
           </button>
         </div>
       </section>
 
       {/* A5: WIDE LANDSCAPE PRINTED PAPYRUS BROADSHEET (Shown cleanly on window.print() in landscape) */}
       <section
-        aria-label={t("Wide Landscape Printed Papyrus Broadsheet", "Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ù…Ø·Ø¨ÙˆØ¹Ø© Ø§Ù„Ø¹Ø±ÙŠØ¶Ø©")}
+        aria-label={t("Wide Landscape Printed Papyrus Broadsheet", "البردية المطبوعة العريضة")}
         className="hidden print-only-card relative overflow-hidden rounded-xl border-2 border-[#6B4716] text-[#241609]"
         style={{
           backgroundImage:
@@ -423,7 +607,7 @@ export default function MyBardyPage() {
           <div className="flex items-center justify-between border-b-2 border-[#7A541C]/60 pb-2.5">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#6B4716] font-bold">
-                MA&apos;AK GEM Â· BARDY Â· {t("WIDE PRINTED PAPYRUS EDITION", "Ø¥ØµØ¯Ø§Ø± Ø§Ù„Ø¨Ø±Ø¯ÙŠØ© Ø§Ù„Ø¹Ø±ÙŠØ¶Ø© Ø§Ù„Ù…Ø·Ø¨ÙˆØ¹Ø©")}
+                MA&apos;AK GEM · BARDY · {t("WIDE PRINTED PAPYRUS EDITION", "إصدار البردية العريضة المطبوعة")}
               </p>
               <div className="flex items-baseline gap-3 mt-0.5">
                 <h2 className="font-editorial text-2xl font-bold text-[#1E1308] tracking-wide">
@@ -436,22 +620,25 @@ export default function MyBardyPage() {
                   {visitorGlyphs}
                 </span>
               </div>
-              <p className="text-[11px] font-semibold text-[#5C3A10] mt-0.5">
-                {lang === "ar" ? royalTitle.ar : royalTitle.en} Â·{" "}
-                {t(plan.classification.primary.name_en, plan.classification.primary.name_ar)}
+              <p className="text-[11px] font-bold text-[#13425B] mt-0.5">
+                {t(wrappedCopy.royalHeadlineEn, wrappedCopy.royalHeadlineAr)} ·{" "}
+                {t(wrappedCopy.contributionBadgeEn, wrappedCopy.contributionBadgeAr)}
+              </p>
+              <p className="text-[9.5px] text-[#5C3A10]">
+                {t(wrappedCopy.contributionSubtitleEn, wrappedCopy.contributionSubtitleAr)}
               </p>
             </div>
 
             <div className="text-end font-mono text-[10px] text-[#3B260F] bg-[#FBF4E2]/85 border border-[#8A611C]/60 rounded-lg px-3 py-1.5">
               <p className="font-bold text-[#1E1308]">
-                {signature.scrollCode} Â· {state.crewAlias}
+                {signature.scrollCode} · {state.crewAlias}
               </p>
               <p>
-                {t("Score", "Ø§Ù„Ù†Ù‚Ø§Ø·")}: {crewScore.total}/1000 Â· {curatedStops.length}{" "}
-                {t("stops", "Ù…Ø­Ø·Ø§Øª")} Â· {plan.totalWalkMin + plan.totalDwellMin}m
+                {t("Score", "النقاط")}: {crewScore.total}/1000 · {curatedStops.length}{" "}
+                {t("stops", "محطات")} · {plan.totalWalkMin + plan.totalDwellMin}m
               </p>
               <p className="text-[9px] text-[#6B4716]">
-                {t("Only", "ÙÙ‚Ø·")} {wrappedStats.titleRarityPct}% {t("of today's visitors share this path", "Ù…Ù† Ø²ÙˆØ§Ø± Ø§Ù„ÙŠÙˆÙ… Ø´Ø§Ø±ÙƒÙˆØ§ Ù‡Ø°Ø§ Ø§Ù„Ù…Ø³Ø§Ø±")}
+                {t("Only", "فقط")} {wrappedStats.titleRarityPct}% {t("of today's visitors share this path", "من زوار اليوم شاركوا هذا المسار")}
               </p>
             </div>
           </div>
@@ -463,17 +650,17 @@ export default function MyBardyPage() {
               {/* 2x2 Scribe Chronicle */}
               <div className="rounded-lg border border-[#7A541C]/70 bg-[#FBF4E2]/85 p-3 space-y-2">
                 <p className="font-mono text-[9px] uppercase tracking-[0.18em] font-bold text-[#6B4716]">
-                  {t("My GEM Wrapped Â· Scribe Chronicle", "Ù…Ù„Ø®Øµ Ø²ÙŠØ§Ø±ØªÙƒ Â· Ø³Ø¬Ù„ Ø§Ù„ÙƒØ§ØªØ¨")}
+                  {t("My GEM Wrapped · Scribe Chronicle", "ملخص زيارتك · سجل الكاتب")}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     {
                       v: `${wrappedStats.estKm} km`,
-                      l: t(`Top ${wrappedStats.walkTopPct}% Walked`, `Ø£Ø¹Ù„Ù‰ ${wrappedStats.walkTopPct}% Ù…Ø´ÙŠØ§Ù‹`),
+                      l: t(`Top ${wrappedStats.walkTopPct}% Walked`, `أعلى ${wrappedStats.walkTopPct}% مشياً`),
                     },
                     {
                       v: `-${wrappedStats.queueSavedMin}m`,
-                      l: t("Queues Dodged", "Ø·ÙˆØ§Ø¨ÙŠØ± ØªÙ… ØªÙØ§Ø¯ÙŠÙ‡Ø§"),
+                      l: t("Queues Dodged", "طوابير تم تفاديها"),
                     },
                     {
                       v: t(wrappedStats.discoveryHeadlineEn, wrappedStats.discoveryHeadlineAr),
@@ -481,7 +668,7 @@ export default function MyBardyPage() {
                     },
                     {
                       v: `+${wrappedStats.calmerPct}%`,
-                      l: t("Calmer Pace", "Ø¥ÙŠÙ‚Ø§Ø¹ Ø£Ù‡Ø¯Ø£"),
+                      l: t("Calmer Pace", "إيقاع أهدأ"),
                     },
                   ].map((m) => (
                     <div
@@ -495,10 +682,50 @@ export default function MyBardyPage() {
                 </div>
               </div>
 
+              {/* Embedded King Selfies + S1–S7 Stations Strip for Print */}
+              <div className="rounded-lg border border-[#7A541C]/70 bg-[#FBF4E2]/90 p-2.5 space-y-2">
+                <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] font-bold text-[#6B4716]">
+                  {t(wrappedCopy.selfieSectionTitleEn, wrappedCopy.selfieSectionTitleAr)}
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {state.crewMembers.slice(0, 2).map((m) => {
+                    const k = getAssignedKingById(m.assignedKingId);
+                    return (
+                      <div key={m.id} className="rounded border border-[#8A611C]/60 bg-white p-1 text-center">
+                        {m.selfieDataUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={m.selfieDataUrl}
+                            alt={`${m.name} × ${k.name_en}`}
+                            className="w-full h-16 object-cover rounded-xs"
+                          />
+                        ) : (
+                          <div className="h-16 flex items-center justify-center bg-[#F4E6C4]/70 text-[9px] text-[#6B4716] px-1">
+                            {t(`${k.name_en} Slot`, `خانة ${k.name_ar}`)}
+                          </div>
+                        )}
+                        <p className="text-[8px] font-bold text-[#1E1308] truncate mt-0.5">
+                          {m.name} × {k.name_en}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+                {state.stampedStationCodes.length > 0 && (
+                  <p className="font-mono text-[8px] text-[#5C3A10] text-center">
+                    {PHYSICAL_STATIONS.filter((st) =>
+                      state.stampedStationCodes.includes(st.code)
+                    )
+                      .map((st) => t(st.title_en, st.title_ar))
+                      .join(" ✦ ")}
+                  </p>
+                )}
+              </div>
+
               {/* Kindred Pharaoh Mystery Cipher */}
               <div className="rounded-lg border border-[#7A541C]/70 bg-[#1B2B3F] text-[#F6E9C8] p-3 space-y-1.5">
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#E6C26E] font-bold">
-                  {t("Mystery Cipher Â· Decode Your Kindred Pharaoh", "Ø§Ù„Ø´ÙØ±Ø© Ø§Ù„ØºØ§Ù…Ø¶Ø© Â· ÙÙƒ Ø§Ø³Ù… Ø§Ù„Ù…Ù„Ùƒ Ø§Ù„Ù…Ø±ØªØ¨Ø· Ø¨Ùƒ")}
+                  {t("Mystery Cipher · Decode Your Kindred Pharaoh", "الشفرة الغامضة · فك اسم الملك المرتبط بك")}
                 </p>
                 <p className="text-xl tracking-[0.26em] text-[#F7DC94]" dir="ltr">
                   {cipherGlyphs}
@@ -510,7 +737,7 @@ export default function MyBardyPage() {
                   className="font-mono text-[9px] text-[#E6C26E]/90 border-t border-[#E6C26E]/30 pt-1"
                   dir="ltr"
                 >
-                  {rosettaEntries.map((e) => `${e.glyph}=${e.letter}`).join(" Â· ")}
+                  {rosettaEntries.map((e) => `${e.glyph}=${e.letter}`).join(" · ")}
                 </p>
               </div>
             </div>
@@ -521,12 +748,12 @@ export default function MyBardyPage() {
                 <div className="flex items-center justify-between">
                   <p className="font-mono text-[9px] uppercase tracking-[0.18em] font-bold text-[#6B4716]">
                     {t(
-                      "Your Walked GEM Panorama Â· Archival Destination Plates & Dry-Emboss Seals",
-                      "Ø¨Ø§Ù†ÙˆØ±Ø§Ù…Ø§ Ø±Ø­Ù„ØªÙƒ ÙÙŠ Ø§Ù„Ù…ØªØ­Ù Â· Ù„ÙˆØ­Ø§Øª Ø§Ù„Ù…Ø­Ø·Ø§Øª ÙˆØ£Ø®ØªØ§Ù… Ø§Ù„Ø¶ØºØ·"
+                      "Your Walked GEM Panorama · Archival Destination Plates & Dry-Emboss Seals",
+                      "بانوراما رحلتك في المتحف · لوحات المحطات وأختام الضغط"
                     )}
                   </p>
                   <span className="font-mono text-[9px] text-[#5C3A10]">
-                    {plan.unseenVisit2Zones.length} {t("Visit #2 panels await", "ÙØµÙˆÙ„ Ù„Ø²ÙŠØ§Ø±ØªÙƒ Ø§Ù„Ø«Ø§Ù†ÙŠØ©")}
+                    {plan.unseenVisit2Zones.length} {t("Visit #2 panels await", "فصول لزيارتك الثانية")}
                   </span>
                 </div>
 
@@ -564,7 +791,7 @@ export default function MyBardyPage() {
                             </span>
                             {isLiked && (
                               <span className="absolute top-1 right-1 px-1 rounded bg-[#8E3D22] text-[#FBF4E2] text-[8px] font-bold">
-                                â˜…
+                                ★
                               </span>
                             )}
                           </div>
@@ -574,9 +801,9 @@ export default function MyBardyPage() {
                             </p>
                             <p className="font-mono text-[8px] text-[#6B4716] flex items-center justify-between">
                               <span>
-                                {meta?.stationCode ?? stop.zoneId} Â· {stop.dwellMin}m
+                                {meta?.stationCode ?? stop.zoneId} · {stop.dwellMin}m
                               </span>
-                              <span>â˜</span>
+                              <span>☐</span>
                             </p>
                             {vibe && (
                               <p className="text-[8px] italic text-[#2B5B4A] truncate">
@@ -595,15 +822,15 @@ export default function MyBardyPage() {
               <div className="rounded-lg border border-dashed border-[#7A541C] bg-[#F4E6C4]/85 px-3 py-2 flex items-center justify-between gap-4 text-[9.5px] text-[#3B260F]">
                 <div className="space-y-0.5">
                   <p className="font-mono text-[8.5px] uppercase font-bold text-[#6B4716]">
-                    {t("Gate 2 Exit & Essential GEM Rules", "Ø§Ù„Ø®Ø±ÙˆØ¬ Ù…Ù† Ø¨ÙˆØ§Ø¨Ø© 2 ÙˆØ§Ù„Ù‚ÙˆØ§Ø¹Ø¯ Ø§Ù„Ø£Ø³Ø§Ø³ÙŠØ©")}
+                    {t("Gate 2 Exit & Essential GEM Rules", "الخروج من بوابة 2 والقواعد الأساسية")}
                   </p>
                   <p>
-                    â€¢ {t("Uber/Careem Bay: Gate 2 (Remayah Sq) Â· Parking: Gates 3â€“6 (EGOTH) Â· Single Entry (No Re-entry) Â· Cashless Â· FAQ-006 Photo Rules.", "Ø£ÙˆØ¨Ø± ÙˆÙƒØ±ÙŠÙ…: Ø¨ÙˆØ§Ø¨Ø© 2 (Ù…ÙŠØ¯Ø§Ù† Ø§Ù„Ø±Ù…Ø§ÙŠØ©) Â· Ø§Ù„Ù…ÙˆØ§Ù‚Ù: Ø¨ÙˆØ§Ø¨Ø§Øª 3â€“6 Â· Ø¯Ø®ÙˆÙ„ Ù„Ù…Ø±Ø© ÙˆØ§Ø­Ø¯Ø© ÙÙ‚Ø· Â· Ø¨Ø¯ÙˆÙ† Ù†Ù‚Ø¯ Â· Ù‚ÙˆØ§Ø¹Ø¯ Ø§Ù„ØªØµÙˆÙŠØ± FAQ-006.")}
+                    • {t("Uber/Careem Bay: Gate 2 (Remayah Sq) · Parking: Gates 3–6 (EGOTH) · Single Entry (No Re-entry) · Cashless · FAQ-006 Photo Rules.", "أوبر وكريم: بوابة 2 (ميدان الرماية) · المواقف: بوابات 3–6 · دخول لمرة واحدة فقط · بدون نقد · قواعد التصوير FAQ-006.")}
                   </p>
                 </div>
                 <div className="text-end font-mono text-[8.5px] shrink-0 text-[#5C3A10]">
                   <p className="font-bold">GEM Helpline: +20 2 35317344</p>
-                  <p>tickets.gem.eg Â· [Simulated Benchmark]</p>
+                  <p>tickets.gem.eg · [Simulated Benchmark]</p>
                 </div>
               </div>
             </div>

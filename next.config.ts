@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
+  allowedDevOrigins: ["*.replit.dev", "*.worf.replit.dev"],
   ...(process.platform === "win32"
     ? {
         experimental: {

@@ -44,10 +44,16 @@ const nodeMap = new Map<string, NavNode>(
   (navGraph.nodes as NavNode[]).map((n) => [n.id, n])
 );
 
-function edgeWeight(edge: NavEdge, target: NavNode, mode: RouteMode): number {
+function edgeWeight(
+  edge: NavEdge,
+  target: NavNode,
+  mode: RouteMode,
+  crowdedZoneIds?: ReadonlySet<string>
+): number {
   let cost = edge.est_walk_minutes;
-  if (mode === "low_crowd" && target.crowd_sensitivity === "high") {
-    cost += 4;
+  if (mode === "low_crowd") {
+    if (target.crowd_sensitivity === "high") cost += 4;
+    if (crowdedZoneIds?.has(target.id)) cost += 12;
   }
   if (mode === "low_fatigue") {
     if (!target.indoor) cost += 3;
@@ -59,7 +65,8 @@ function edgeWeight(edge: NavEdge, target: NavNode, mode: RouteMode): number {
 export function findRoute(
   startId: string,
   goalId: string,
-  mode: RouteMode = "step_free"
+  mode: RouteMode = "step_free",
+  crowdedZoneIds?: ReadonlySet<string>
 ): RouteResult | null {
   if (!nodeMap.has(startId) || !nodeMap.has(goalId)) return null;
   if (startId === goalId) {
@@ -108,7 +115,7 @@ export function findRoute(
     for (const neighbor of adj.get(current) ?? []) {
       if (!unvisited.has(neighbor.to)) continue;
       const targetNode = nodeMap.get(neighbor.to)!;
-      const alt = best + edgeWeight(neighbor.edge, targetNode, mode);
+      const alt = best + edgeWeight(neighbor.edge, targetNode, mode, crowdedZoneIds);
       if (alt < (dist.get(neighbor.to) ?? Infinity)) {
         dist.set(neighbor.to, alt);
         prev.set(neighbor.to, { id: current, edge: neighbor.edge });

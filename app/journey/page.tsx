@@ -6,13 +6,15 @@ import { useEffect, useState } from "react";
 import { allNavNodes } from "../../lib/router";
 import { useLang } from "../../lib/i18n";
 import { useBardySession } from "../../lib/scrollStore";
-import { SCENIC_ZONE_META, VIBE_STAMPS } from "../../lib/scenicProfiles";
+import { SCENIC_ZONE_META } from "../../lib/scenicProfiles";
 import { getPersonalBridge } from "../../lib/personalBridges";
 import { getZonePhoto } from "../../lib/zonePhotos";
-import { getZoneChallenge } from "../../lib/zoneChallenges";
+import { getStationForZone } from "../../lib/physicalStations";
 import { buildPhotoHopRoute } from "../../lib/photoHopRoutes";
+import { PrecisionUwbFinder } from "../../components/PrecisionUwbFinder";
 import { PhotoHopNavigator } from "../../components/PhotoHopNavigator";
-import { LimestonePolish } from "../../components/LimestonePolish";
+import { PhysicalStationCard } from "../../components/PhysicalStationCard";
+import { FamilyCrewGameCard } from "../../components/FamilyCrewGameCard";
 import { LiveMathDrawer } from "../../components/LiveMathDrawer";
 import { AiVoiceNarrator } from "../../components/AiVoiceNarrator";
 import type { PivotType } from "../../lib/bardyMath";
@@ -32,21 +34,21 @@ export default function WalkGemPage() {
     plan,
     crewScore,
     completeStop,
-    markPolished,
-    setVibeStamp,
+    toggleStationStamp,
+    setCrewMembers,
+    recordCrewRound,
+    recordKingSelfie,
     setZoneSentiment,
-    recordGuess,
     togglePhotoSnap,
     triggerPivot,
     toggleQuietMode,
   } = useBardySession();
 
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [navMode, setNavMode] = useState<"photo" | "3d">("photo");
+  const [navMode, setNavMode] = useState<"uwb" | "photo" | "3d">("uwb");
   const [storyMode, setStoryMode] = useState<"modern" | "verified">("modern");
   const [routeBanner, setRouteBanner] = useState<string | null>(null);
   const [aweCountdown, setAweCountdown] = useState<number | null>(null);
-  const [polishOpenZoneId, setPolishOpenZoneId] = useState<string | null>(null);
 
   // Calm 10-second Eyes-Up Awe Cue countdown timer
   useEffect(() => {
@@ -86,43 +88,40 @@ export default function WalkGemPage() {
   );
   const sentiment = state.sentimentByZone[stop.zoneId];
   const isLast = safeIdx + 1 >= plan.stops.length;
-  const challenge = getZoneChallenge(stop.zoneId);
-  const recordedAccuracy = state.guessAccuraciesByZone[stop.zoneId];
-  const hasAnsweredThis = typeof recordedAccuracy === "number";
-  const hasAnsweredAny = Object.keys(state.guessAccuraciesByZone).length > 0;
-  const isPolished = state.polishedZoneIds.includes(stop.zoneId);
-  const currentVibe = state.vibeStampsByZone[stop.zoneId];
+  const station = getStationForZone(stop.zoneId);
+  const hasAnsweredAny =
+    Object.keys(state.guessAccuraciesByZone).length > 0 ||
+    state.crewMembers.some((m) => m.selfieZoneId !== null);
   const photoLogged = state.photoStationIds.includes(stop.zoneId);
   const isPhotoAllowed = meta ? meta.photoPermitted : true;
   const isMonumentalPeak =
     MONUMENTAL_PEAKS.has(stop.zoneId) || (meta?.scenic.awe ?? 0) >= 0.8;
 
-  // Simulated Daily Crew Rank (tagged Pilot Simulation)
-  const estimatedRank = Math.max(12, Math.round(1420 * (1 - crewScore.total / 1080)));
-  const topPct = Math.max(1, Math.round((estimatedRank / 1420) * 100));
-
   const goToStop = (nextIdx: number) => {
     setAweCountdown(null);
-    setPolishOpenZoneId(null);
     setCurrentIdx(nextIdx);
   };
 
   const handleReact = (choice: "liked" | "disliked") => {
+    // Lock all stops walked up to this point so only upcoming stops re-optimize dynamically
+    for (let i = 0; i <= safeIdx; i++) {
+      const z = plan.stops[i]?.zoneId;
+      if (z) completeStop(z);
+    }
     setZoneSentiment(stop.zoneId, choice);
-    completeStop(stop.zoneId);
 
     if (choice === "liked") {
       setRouteBanner(
         t(
-          "Route adapted live: You loved this hall—we boosted similar hidden gems on your live route ahead!",
-          "تم تحديث المسار: أحببت هذه القاعة—أضفنا قاعات مشابهة لها على مسارك المباشر!"
+          "Route adapted live: You loved this hall—your remaining stops just shifted toward similar artifacts!",
+          "تم تحديث المسار: أحببت هذه القاعة—أعدنا ترتيب المحطات القادمة نحو آثار مشابهة!"
         )
       );
     } else {
       setRouteBanner(
         t(
-          "Route adapted live: Swapped your upcoming path to a contrasting hall on your live route ahead!",
-          "تم تغيير المسار: استبدلنا المحطة التالية بتجربة مختلفة تماماً على مسارك المباشر!"
+          "Route adapted live: Deprioritized similar halls—your remaining route shifted to a contrasting experience!",
+          "تم تغيير المسار: استبعدنا القاعات المشابهة وأعدنا توجيه المحطات القادمة لتجربة مختلفة!"
         )
       );
     }
@@ -183,6 +182,24 @@ export default function WalkGemPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              handleNeedPivot(
+                "interested",
+                "Found the closest thematically similar hall and added it as your next stop!",
+                "وجدنا أقرب قاعة مشابهة لاهتمامك وأضفناها كمحطتك التالية!"
+              )
+            }
+            className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold border cursor-pointer ${
+              state.activePivot === "interested"
+                ? "bg-obsidian text-gold-bright border-obsidian"
+                : "bg-alabaster text-obsidian border-black/12 hover:border-obsidian"
+            }`}
+          >
+            ✦ {t("I'm Interested (Similar Nearby)", "مهتم (مشابه بالقرب)")}
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -257,43 +274,108 @@ export default function WalkGemPage() {
         </div>
       </section>
 
-      {/* 2. NAVIGATION GUIDE: EYE-LEVEL PHOTO HOP STORYBOARD (DEFAULT) + OPTIONAL 3D VIEW */}
+      {/* 1.5 CONTINUOUS BEGINNING-TO-END ROUTE TIMELINE */}
+      <section className="rounded-2xl bg-white border border-black/10 px-4 py-3 shadow-xs space-y-2">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-mono uppercase tracking-wider font-bold text-teal">
+            ✦ {t("Your Beginning-to-End GEM Route", "مسارك الكامل من البداية للنهاية")}
+          </span>
+          <span className="font-mono text-stone tabular-nums">
+            {plan.stops.length} {t("in-path stops", "محطات على المسار")} · {plan.totalWalkMin + plan.totalDwellMin}m
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {plan.stops.map((s, idx) => {
+            const sn = nodeMap.get(s.zoneId);
+            const active = idx === safeIdx;
+            const done = idx < safeIdx || state.completedZoneIds.includes(s.zoneId);
+            return (
+              <button
+                key={s.zoneId}
+                type="button"
+                onClick={() => goToStop(idx)}
+                className={`shrink-0 min-h-[36px] px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors flex items-center gap-1.5 ${
+                  active
+                    ? "bg-obsidian text-gold-bright border-obsidian"
+                    : done
+                    ? "bg-teal/12 text-teal border-teal/30"
+                    : "bg-alabaster text-obsidian border-black/10 hover:border-obsidian"
+                }`}
+              >
+                <span className="font-mono text-[10px]">{done && !active ? "✓" : idx + 1}</span>
+                <span>{sn ? t(sn.label_en, sn.label_ar).replace(/\s*\([^)]*\)/g, "") : s.zoneId}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. NAVIGATION GUIDE: UWB PRECISION ARROW (DEFAULT) | PHOTO STEPS (NON-UWB) | 3D BUILDING */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full bg-white border border-black/10 p-1 shadow-2xs">
+          <div className="inline-flex flex-wrap rounded-2xl sm:rounded-full bg-white border border-black/10 p-1 shadow-2xs gap-1">
+            <button
+              type="button"
+              onClick={() => setNavMode("uwb")}
+              aria-pressed={navMode === "uwb"}
+              className={`min-h-[44px] px-3.5 sm:px-4 rounded-full text-xs font-semibold cursor-pointer ${
+                navMode === "uwb"
+                  ? "bg-obsidian text-white"
+                  : "text-stone hover:text-obsidian"
+              }`}
+            >
+              ◎ {t("Precision Arrow", "سهم الدقة UWB")}
+            </button>
             <button
               type="button"
               onClick={() => setNavMode("photo")}
               aria-pressed={navMode === "photo"}
-              className={`min-h-[36px] px-4 rounded-full text-xs font-semibold cursor-pointer ${
+              className={`min-h-[44px] px-3.5 sm:px-4 rounded-full text-xs font-semibold cursor-pointer ${
                 navMode === "photo"
                   ? "bg-obsidian text-white"
                   : "text-stone hover:text-obsidian"
               }`}
             >
-              📷 {t("Photo Walk Guide", "دليل الصور خطوة بخطوة")}
+              📷 {t("Photo Steps (Non-UWB)", "خطوات بالصور (بدون UWB)")}
             </button>
             <button
               type="button"
               onClick={() => setNavMode("3d")}
               aria-pressed={navMode === "3d"}
-              className={`min-h-[36px] px-4 rounded-full text-xs font-semibold cursor-pointer ${
+              className={`min-h-[44px] px-3.5 sm:px-4 rounded-full text-xs font-semibold cursor-pointer ${
                 navMode === "3d"
                   ? "bg-obsidian text-white"
                   : "text-stone hover:text-obsidian"
               }`}
             >
-              🏛 {t("3D Building View", "خريطة المبنى 3D")}
+              🏛 {t("3D Building", "المبنى 3D")}
             </button>
           </div>
           <span className="text-[11px] text-stone">
-            {navMode === "photo"
-              ? t("Match the photo with what's in front of you — zero GPS needed", "طابق الصورة مع ما أمامك — بدون GPS")
+            {navMode === "uwb"
+              ? t("AirTag-style indoor direction & live meters to your next hall", "توجيه داخلي دقيق بالأمتار نحو القاعة التالية")
+              : navMode === "photo"
+              ? t("Match the photo with what's in front of you — zero UWB or GPS needed", "طابق الصورة مع ما أمامك — بدون UWB أو GPS")
               : t("Drag to orbit GEM's 3 architectural floors", "اسحب لتدوير طوابق المتحف الثلاثة")}
           </span>
         </div>
 
-        {navMode === "photo" ? (
+        {navMode === "uwb" ? (
+          <PrecisionUwbFinder
+            fromZoneId={fromZoneId}
+            toZoneId={toZoneId}
+            walkMin={hopWalkMin}
+            stepFree={state.input.accessibilityFlags.stepFree}
+            routeChangeBanner={routeBanner}
+            onArrive={() => {
+              completeStop(stop.zoneId);
+              if (!isLast) {
+                goToStop(safeIdx + 1);
+              }
+            }}
+            t={t}
+          />
+        ) : navMode === "photo" ? (
           <PhotoHopNavigator
             route={photoHopRoute}
             routeChangeBanner={routeBanner}
@@ -310,7 +392,7 @@ export default function WalkGemPage() {
             fromId={fromZoneId}
             toId={toZoneId}
             upcomingIds={plan.stops.slice(safeIdx + 1).map((s) => s.zoneId)}
-            route={nextStop.routeToHere}
+            route={isLast ? plan.exitRouteToGate2 : nextStop.routeToHere}
             walkMin={hopWalkMin}
             routeChangeBanner={routeBanner}
             t={t}
@@ -491,26 +573,26 @@ export default function WalkGemPage() {
                 : ""}
             </p>
 
+            {bridge && (
+              <div className="space-y-2">
+                <p className="text-base sm:text-lg text-obsidian leading-relaxed">
+                  {t(bridge.text_en, bridge.text_ar)}
+                </p>
+                {bridge.citations && bridge.citations.length > 0 && (
+                  <p className="text-[11px] text-stone leading-relaxed">
+                    <span className="font-semibold text-obsidian/70">
+                      {t("Research references:", "المراجع البحثية:")}
+                    </span>{" "}
+                    {bridge.citations.join(" · ")}
+                  </p>
+                )}
+              </div>
+            )}
+
             {storyMode === "verified" && meta && (
               <p className="text-[11px] font-mono text-teal">
                 {t("Verified GEM Source:", "المصدر الموثق:")} {meta.sourceRef}
               </p>
-            )}
-
-            {bridge && (
-              <div className="rounded-2xl bg-gradient-to-br from-[#FBF4E1] to-[#F5E8C8] border-2 border-gold/55 p-4 sm:p-5 space-y-1.5 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-gold-text">
-                    ✦ {t(`Why This Hall Relates to ${state.visitorName}`, `لماذا يرتبط هذا المكان بك (${state.visitorName})`)}
-                  </p>
-                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white/80 text-teal border border-teal/20">
-                    {t(bridge.badge_en, bridge.badge_ar)}
-                  </span>
-                </div>
-                <p className="text-sm sm:text-base text-obsidian font-medium leading-relaxed">
-                  {t(bridge.text_en, bridge.text_ar)}
-                </p>
-              </div>
             )}
 
             {/* Studio AI Voice Narrator (Reads this hall's story + personal connection!) */}
@@ -524,82 +606,16 @@ export default function WalkGemPage() {
             />
           </div>
 
-          {/* D3: Clean Optional 3-Sec Limestone Thumb-Polish Tactile Reveal (with 1-tap Reveal All) */}
-          <div className="space-y-2">
-            {isPolished ? (
-              <LimestonePolish
-                zoneLabel={node ? t(node.label_en, node.label_ar) : stop.zoneId}
-                stationCode={meta?.stationCode ?? null}
-                polished={true}
-                onPolished={() => markPolished(stop.zoneId)}
-                t={t}
-              />
-            ) : polishOpenZoneId === stop.zoneId ? (
-              <LimestonePolish
-                zoneLabel={node ? t(node.label_en, node.label_ar) : stop.zoneId}
-                stationCode={meta?.stationCode ?? null}
-                polished={false}
-                onPolished={() => markPolished(stop.zoneId)}
-                t={t}
-              />
-            ) : (
-              <div className="rounded-xl bg-alabaster border border-black/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-obsidian">
-                  {meta?.stationCode
-                    ? t(
-                        `✦ Station ${meta.stationCode} · 3-Sec Limestone Polish Seal`,
-                        `✦ المحطة ${meta.stationCode} · صقل الحجر الجيري (3 ثوانٍ)`
-                      )
-                    : t(
-                        "✦ Optional 3-Sec Limestone Thumb-Polish Seal",
-                        "✦ ختم صقل الحجر الجيري الاختياري (3 ثوانٍ)"
-                      )}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPolishOpenZoneId(stop.zoneId)}
-                    className="min-h-[34px] px-3 rounded-full bg-white border border-black/12 hover:border-obsidian text-xs font-semibold text-obsidian cursor-pointer"
-                  >
-                    {t("Polish Stone", "اصقل الحجر")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => markPolished(stop.zoneId)}
-                    className="min-h-[34px] px-3 rounded-full bg-teal/12 text-teal hover:bg-teal hover:text-white text-xs font-semibold cursor-pointer"
-                  >
-                    {t("Reveal All", "إظهار فوري")}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* D8: Optional 1-Tap 2-Word Vibe Stamp */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-stone">
-              {t("Stamp this stop's vibe:", "طابع هذه المحطة:")}
-            </span>
-            {VIBE_STAMPS.map((stamp) => {
-              const active = currentVibe === stamp.id;
-              return (
-                <button
-                  key={stamp.id}
-                  type="button"
-                  onClick={() => setVibeStamp(stop.zoneId, stamp.id)}
-                  aria-pressed={active}
-                  className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
-                    active
-                      ? "bg-gold/25 text-obsidian border-gold"
-                      : "bg-white text-stone border-black/10 hover:text-obsidian hover:border-obsidian/40"
-                  }`}
-                >
-                  {active ? "✦ " : ""}
-                  {t(stamp.en, stamp.ar)}
-                </button>
-              );
-            })}
-          </div>
+          {/* Material-Impact Physical Station (only when this hall has a hands-on station) */}
+          {station && (
+            <PhysicalStationCard
+              station={station}
+              isStamped={state.stampedStationCodes.includes(station.code)}
+              totalStampedCount={state.stampedStationCodes.length}
+              onToggleStamp={() => toggleStationStamp(station.code)}
+              t={t}
+            />
+          )}
 
           {/* 4. CONCRETE & RANKABLE GAMIFICATION: 18 UNIQUE ZONE CHALLENGES (Hidden in Quiet Mode) */}
           {state.quietMode ? (
@@ -619,79 +635,20 @@ export default function WalkGemPage() {
               </button>
             </div>
           ) : (
-            <div
+            <FamilyCrewGameCard
               key={stop.zoneId}
-              className="rounded-2xl bg-alabaster/90 border border-black/10 p-5 space-y-3.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex-1 min-w-[220px]">
-                  <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-teal">
-                    ✦ {t("Daily GEM Challenge ·", "تحدي المتحف اليومي ·")} {state.crewAlias}
-                  </p>
-                  <h2 className="font-editorial text-base sm:text-lg font-bold text-obsidian mt-0.5">
-                    {t(challenge.questionEn, challenge.questionAr)}
-                  </h2>
-                </div>
-                <div className="text-end shrink-0">
-                  {hasAnsweredAny ? (
-                    <>
-                      <p className="font-mono text-sm font-bold text-obsidian tabular-nums">
-                        {crewScore.total} / 1,000 pts
-                      </p>
-                      <p className="text-[10px] text-stone tabular-nums">
-                        {t(
-                          `Top ${topPct}% of 1,420 crews today`,
-                          `أفضل ${topPct}% من 1,420 مجموعة اليوم`
-                        )}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-mono text-sm font-bold text-stone tabular-nums">
-                        0 / 1,000 pts
-                      </p>
-                      <p className="text-[10px] text-stone">
-                        {t("Pick an answer to score", "اختر إجابة لحساب نقاطك")}
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-2">
-                {challenge.options.map((opt) => {
-                  const picked = recordedAccuracy === opt.accuracy;
-                  return (
-                    <button
-                      key={`${stop.zoneId}-${opt.labelEn}`}
-                      type="button"
-                      onClick={() => recordGuess(stop.zoneId, opt.accuracy)}
-                      className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border text-start cursor-pointer ${
-                        picked
-                          ? opt.accuracy === 100
-                            ? "bg-teal text-white border-teal"
-                            : "bg-gold/25 text-obsidian border-gold"
-                          : "bg-white text-obsidian border-black/12 hover:border-obsidian"
-                      }`}
-                    >
-                      {t(opt.labelEn, opt.labelAr)}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {hasAnsweredThis && (
-                <p className="animate-fade-soft text-xs text-teal font-medium leading-relaxed">
-                  {recordedAccuracy === 100
-                    ? t("🎯 Bullseye (+100% accuracy)! ", "🎯 إجابة دقيقة 100%! ")
-                    : t(`✓ Scored ${recordedAccuracy}% accuracy! `, `✓ دقة ${recordedAccuracy}%! `)}
-                  {t(challenge.revealEn, challenge.revealAr)}{" "}
-                  <span className="font-mono text-[10px] text-stone">
-                    [{challenge.sourceRef}]
-                  </span>
-                </p>
-              )}
-            </div>
+              currentZoneId={stop.zoneId}
+              routeZoneIds={plan.stops.map((s) => s.zoneId)}
+              crewAlias={state.crewAlias}
+              crewMembers={state.crewMembers}
+              crewScoreTotal={crewScore.total}
+              roundResult={state.crewGameResultsByZone[stop.zoneId]}
+              hasAnyScore={hasAnsweredAny}
+              onSetCrewMembers={setCrewMembers}
+              onRecordKingSelfie={recordKingSelfie}
+              onRecordCrewRound={recordCrewRound}
+              t={t}
+            />
           )}
 
           {/* 5. TWO BIG REACTION BUTTONS — DYNAMICALLY ADAPTS YOUR NEXT STOP! */}

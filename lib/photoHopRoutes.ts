@@ -65,7 +65,7 @@ const nodeById = new Map(allNavNodes.map((n) => [n.id, n]));
  * Sample realistic 3-step mock route exported directly so PhotoHopNavigator works out of the box
  * (Hanging Obelisk Plaza -> Grand Hall Ramesses II -> Grand Staircase).
  */
-export const SAMPLE_PHOTO_HOP_ROUTE: PhotoHopRoute = {
+const SAMPLE_PHOTO_HOP_ROUTE: PhotoHopRoute = {
   fromStop: "Z01",
   toStop: "Z03",
   fromLabelEn: "Hanging Obelisk Plaza",

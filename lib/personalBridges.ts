@@ -3,8 +3,6 @@
  * Zero AI: pure curated lookup tables connecting GEM's verified R1 artifacts directly to who the visitor is.
  */
 
-import type { Vector8 } from "./scenicProfiles";
-
 export type NationalityId =
   | "global"
   | "egyptian"
@@ -146,7 +144,186 @@ export interface PersonalBridge {
   badge_ar: string;
   text_en: string;
   text_ar: string;
+  citations?: string[];
   rarityPct: number; // Simulated % of visitors today who unlocked this personal lens
+}
+
+const CULTURAL_DEPTH_RESEARCH: Record<
+  NationalityId,
+  { en: string; ar: string; citations: string[] }
+> = {
+  japanese: {
+    en: "Comparative craft studies note that both Old Kingdom Egyptian workshops and Japan's traditional kigumi and miyadaiku guilds solved monumental timber and stone tolerances through interlocking dry joints, seasonal material seasoning, and intergenerational workshop transmission rather than metal fasteners (Lipke, 1984; Seike, 1977; Coaldrake, 1990).",
+    ar: "تشير الدراسات المقارنة للحرف التقليدية إلى أن ورش مصر القديمة ونقابات النجارة اليابانية (كيغومي وميادايكو) عالجت أحمال الخشب والحجر بالتعشيق الدقيق وتجفيف المواد وتوارث الخبرة عبر الأجيال دون مسامير معدنية (Lipke, 1984; Seike, 1977; Coaldrake, 1990).",
+    citations: [
+      "Lipke, P. (1984). The Royal Ship of Cheops. British Archaeological Reports (BAR S225).",
+      "Seike, K. (1977). The Art of Japanese Joinery. Weatherhill.",
+      "Coaldrake, W. H. (1990). The Way of the Carpenter. Weatherhill.",
+    ],
+  },
+  chinese: {
+    en: "Comparative archaeology highlights how Nile Valley Egypt and Yellow/Yangtze River China independently engineered state-scale hydraulic agriculture, organic writing substrates (papyrus vs. Han bark paper), and sewn-plank riverine vessels to unify vast river corridors (Needham, 1971; Tsien, 1985; Trigger, 2003).",
+    ar: "تُظهر دراسات الآثار المقارنة كيف طوّرت حضارة النيل وحضارة النهر الأصفر واليانغتسي بشكل مستقل أنظمة الري الكبرى وأوراق الكتابة (البردي مقابل ورق هان) والسفن النهرية المخيطة لتوحيد ممرات الأنهار (Needham, 1971; Tsien, 1985; Trigger, 2003).",
+    citations: [
+      "Trigger, B. G. (2003). Understanding Early Civilizations: A Comparative Study. Cambridge University Press.",
+      "Needham, J. (1971). Science and Civilisation in China, Vol. 4 Pt. 3: Civil Engineering and Nautics. Cambridge University Press.",
+      "Leach, B. & Tait, J. (2000). Papyrus, in Nicholson & Shaw, Ancient Egyptian Materials and Technology. Cambridge University Press.",
+    ],
+  },
+  egyptian: {
+    en: "Modern Egyptological scholarship emphasizes living continuity: from Deir el-Medina's documented artisan neighborhoods to the 100% Egyptian conservation teams at the GEM Conservation Center (GEM-CC) reassembling Khufu's Second Solar Boat, material stewardship here remains a continuous local craft tradition (Kemp, 2018; GEM-CC & JICA, 2011–2024).",
+    ar: "تؤكد أبحاث المصريات الحديثة الاستمرارية الحية: من أحياء الحرفيين الموثّقة في دير المدينة إلى فرق الترميم المصرية بالكامل في مركز ترميم المتحف المصري الكبير لإعادة تجميع مركب خوفو الثاني (Kemp, 2018; GEM-CC & JICA, 2011–2024).",
+    citations: [
+      "Kemp, B. J. (2018). Ancient Egypt: Anatomy of a Civilization (3rd ed.). Routledge.",
+      "Bierbrier, M. (1982). The Tomb-Builders of the Pharaohs. British Museum Press.",
+      "GEM Conservation Center (GEM-CC) & JICA (2011–2024). Khufu Second Solar Boat Conservation Project Reports.",
+    ],
+  },
+  european: {
+    en: "Mediterranean scholarship traces how Pharaonic temple geometry, encaustic funerary portraiture, and Ptolemaic-Roman Alexandria fused Egyptian ritual idioms with Greek naturalism and Roman urbanism—shaping the visual vocabulary of European art and architecture for two millennia (Bagnall, 1997; Walker, 2000; Goddio & Fabre, 2008).",
+    ar: "تتتبع دراسات حوض المتوسط كيف مزجت هندسة المعابد الفرعونية وبورتريهات الفيوم والإسكندرية البطلمية-الرومانية بين الرمزية المصرية والواقعية اليونانية والعمارة الرومانية لتشكيل الذاكرة البصرية الأوروبية عبر ألفي عام (Bagnall, 1997; Walker, 2000; Goddio & Fabre, 2008).",
+    citations: [
+      "Bagnall, R. S. (1997). Egypt in Late Antiquity. Princeton University Press.",
+      "Walker, S. (2000). Ancient Faces: Mummy Portraits from Roman Egypt. British Museum / Metropolitan Museum of Art.",
+      "Goddio, F. & Fabre, D. (2008). Egypt's Sunken Treasures. Prestel.",
+    ],
+  },
+  american: {
+    en: "Architectural and museum-studies research links Pharaonic monumental masonry directly to American civic architecture and modern exhibition design—especially after Howard Carter's Tutankhamun archive and the 1976–1979 U.S. blockbuster tour drew over 8 million visitors and transformed how large-scale museums stage light, circulation, and conservation (Arnold, 1991; Reeves, 1990; Lehner, 1997).",
+    ar: "تربط أبحاث العمارة ودراسات المتاحف بين البناء الحجري الفرعوني وتطور تصميم المتاحف الحديثة في الولايات المتحدة، خاصة بعد جولة كنوز توت عنخ آمون (1976–1979) التي زارها أكثر من 8 ملايين زائر وغيّرت معايير الإضاءة والعرض المتحفي (Arnold, 1991; Reeves, 1990; Lehner, 1997).",
+    citations: [
+      "Arnold, D. (1991). Building in Egypt: Pharaonic Stone Masonry. Oxford University Press.",
+      "Reeves, N. (1990). The Complete Tutankhamun. Thames & Hudson.",
+      "Lehner, M. (1997). The Complete Pyramids. Thames & Hudson.",
+    ],
+  },
+  arab_gulf: {
+    en: "Red Sea and Arabian Peninsula archaeology demonstrates deep Bronze Age exchange between Egypt and the Gulf/Punt maritime corridors—trading frankincense, myrrh, copper, and cedar—while GEM's shaded limestone mass and cooling courtyards echo the passive desert climate principles documented in Arab vernacular architecture (Bard & Fattovich, 2007; Fathy, 1986).",
+    ar: "توثّق آثار البحر الأحمر والجزيرة العربية التبادل البحري العميق بين مصر وطرق البخور والمر والنحاس في العصر البرونزي، بينما تعكس الكتلة الحجرية المظللة في المتحف مبادئ التبريد المناخي الطبيعي في العمارة العربية التقليدية (Bard & Fattovich, 2007; Fathy, 1986).",
+    citations: [
+      "Bard, K. A. & Fattovich, R. (2007). Harbor of the Pharaohs to the Land of Punt: Archaeological Investigations at Mersa/Wadi Gawasis. IUO Naples.",
+      "Fathy, H. (1986). Natural Energy and Vernacular Architecture. University of Chicago Press.",
+    ],
+  },
+  global: {
+    en: "Egyptological and architectural research frames GEM's galleries not as isolated curiosities, but as an interconnected archive of early engineering, state logistics, and material science aligned directly with the Giza plateau (Kemp, 2018; Nicholson & Shaw, 2000).",
+    ar: "تقدّم أبحاث المصريات والعمارة قاعات المتحف المصري الكبير كأرشيف مترابط للهندسة المبكرة وإدارة الموارد وعلوم المواد المتصلة مباشرة بهضبة الجيزة (Kemp, 2018; Nicholson & Shaw, 2000).",
+    citations: [
+      "Kemp, B. J. (2018). Ancient Egypt: Anatomy of a Civilization (3rd ed.). Routledge.",
+      "Nicholson, P. T. & Shaw, I. (2000). Ancient Egyptian Materials and Technology. Cambridge University Press.",
+    ],
+  },
+};
+
+const CAREER_RESEARCH_CITATIONS: Record<CareerId, string[]> = {
+  none: [],
+  engineer: [
+    "Arnold, D. (1991). Building in Egypt: Pharaonic Stone Masonry. Oxford University Press.",
+    "Rossi, C. (2004). Architecture and Mathematics in Ancient Egypt. Cambridge University Press.",
+  ],
+  doctor: [
+    "Breasted, J. H. (1930). The Edwin Smith Surgical Papyrus. University of Chicago Press.",
+    "Nunn, J. F. (1996). Ancient Egyptian Medicine. British Museum Press.",
+  ],
+  artist: [
+    "Robins, G. (1994). Proportion and Style in Ancient Egyptian Art. University of Texas Press.",
+    "Nicholson, P. T. & Shaw, I. (2000). Ancient Egyptian Materials and Technology. Cambridge University Press.",
+  ],
+  educator: [
+    "Assmann, J. (2002). The Mind of Egypt: History and Meaning in the Time of the Pharaohs. Harvard University Press.",
+  ],
+  business: [
+    "Eyre, C. (2013). The Use of Documents in Pharaonic Egypt. Oxford University Press.",
+  ],
+  student: [
+    "Bard, K. A. (2015). An Introduction to the Archaeology of Ancient Egypt (2nd ed.). Wiley-Blackwell.",
+  ],
+};
+
+const CULTURE_INTRO: Record<NationalityId, { en: string; ar: string }> = {
+  global: { en: "As an international visitor", ar: "كزائر دولي" },
+  egyptian: { en: "With your Egyptian heritage", ar: "بجذورك المصرية" },
+  chinese: { en: "From your Chinese cultural background", ar: "من خلفيتك الثقافية الصينية" },
+  japanese: { en: "From your Japanese cultural heritage", ar: "من تراثك الثقافي الياباني" },
+  european: { en: "From your European cultural background", ar: "من خلفيتك الثقافية الأوروبية" },
+  american: { en: "From an American cultural perspective", ar: "من منظورك الثقافي الأمريكي" },
+  arab_gulf: { en: "With your Arab and Gulf cultural heritage", ar: "بتراثك العربي والخليجي" },
+};
+
+const CAREER_INTRO: Record<CareerId, { en: string; ar: string } | null> = {
+  none: null,
+  engineer: { en: "as an engineer and architect", ar: "كمهندس ومعماري" },
+  doctor: { en: "as a doctor and healthcare professional", ar: "كطبيب ومتخصص في الرعاية الصحية" },
+  artist: { en: "as an artist and designer", ar: "كفنان ومصمم" },
+  educator: { en: "as an educator and historian", ar: "كمعلم ومؤرخ" },
+  business: { en: "as a business leader", ar: "كقائد أعمال" },
+  student: { en: "as a student", ar: "كطالب" },
+};
+
+function ensureExplicitCultureAndCareer(
+  bridge: PersonalBridge,
+  nationality: NationalityId,
+  career: CareerId
+): PersonalBridge {
+  const culture = CULTURE_INTRO[nationality];
+  const careerPhrase = CAREER_INTRO[career];
+
+  const mentionsCultureEn =
+    nationality === "global" ||
+    new RegExp(nationality === "arab_gulf" ? "arab|gulf" : nationality, "i").test(bridge.text_en) ||
+    (nationality === "japanese" && /japan|kyoto/i.test(bridge.text_en)) ||
+    (nationality === "chinese" && /china|han-era/i.test(bridge.text_en)) ||
+    (nationality === "egyptian" && /egyptian/i.test(bridge.text_en));
+
+  const mentionsCareerEn =
+    career === "none" ||
+    (career === "engineer" && /engineer|architect/i.test(bridge.text_en)) ||
+    (career === "doctor" && /doctor|physician|medical|clinical|surgical/i.test(bridge.text_en)) ||
+    (career === "artist" && /artist|design|pigment/i.test(bridge.text_en)) ||
+    (career === "educator" && /educator|historian|student|teach/i.test(bridge.text_en)) ||
+    (career === "business" && /business|leader|logistics|project|contract/i.test(bridge.text_en)) ||
+    (career === "student" && /student|study|learn/i.test(bridge.text_en));
+
+  const leadPartsEn: string[] = [];
+  const leadPartsAr: string[] = [];
+  if (!mentionsCultureEn) {
+    leadPartsEn.push(culture.en);
+    leadPartsAr.push(culture.ar);
+  }
+  if (!mentionsCareerEn && careerPhrase) {
+    leadPartsEn.push(careerPhrase.en);
+    leadPartsAr.push(careerPhrase.ar);
+  }
+
+  let combinedEn = bridge.text_en;
+  let combinedAr = bridge.text_ar;
+  if (leadPartsEn.length > 0) {
+    const prefixEn =
+      leadPartsEn.length === 2
+        ? `${leadPartsEn[0]} and ${leadPartsEn[1]}, `
+        : `${leadPartsEn[0].charAt(0).toUpperCase()}${leadPartsEn[0].slice(1)}, `;
+    const bodyEn =
+      bridge.text_en.charAt(0).toLowerCase() + bridge.text_en.slice(1);
+    const prefixAr = `${leadPartsAr.join(" و")}، `;
+    combinedEn = `${prefixEn}${bodyEn}`;
+    combinedAr = `${prefixAr}${bridge.text_ar}`;
+  }
+
+  const depth = CULTURAL_DEPTH_RESEARCH[nationality];
+  const citations = Array.from(
+    new Set([
+      ...(bridge.citations ?? []),
+      ...depth.citations,
+      ...(CAREER_RESEARCH_CITATIONS[career] ?? []),
+    ])
+  ).slice(0, 4);
+
+  return {
+    ...bridge,
+    text_en: `${combinedEn} ${depth.en}`,
+    text_ar: `${combinedAr} ${depth.ar}`,
+    citations,
+  };
 }
 
 /**
@@ -154,6 +331,16 @@ export interface PersonalBridge {
  * to the visitor's Nationality, Career, or Hobby (zero AI, zero generic corridor fallback!).
  */
 export function getPersonalBridge(
+  zoneId: string,
+  nationality: NationalityId,
+  career: CareerId,
+  hobby: HobbyId
+): PersonalBridge {
+  const raw = resolveRawPersonalBridge(zoneId, nationality, career, hobby);
+  return ensureExplicitCultureAndCareer(raw, nationality, career);
+}
+
+function resolveRawPersonalBridge(
   zoneId: string,
   nationality: NationalityId,
   career: CareerId,
@@ -492,28 +679,4 @@ export function deriveTileIdsFromMirror(
     picks.add("hidden_caves");
   }
   return Array.from(picks).slice(0, 3);
-}
-
-export function mergeMirrorBoosts(
-  base: Vector8,
-  nationality: NationalityId,
-  career: CareerId,
-  hobby: HobbyId
-): Vector8 {
-  const next = [...base] as Vector8;
-  const sources = [
-    NATIONALITY_OPTIONS.find((n) => n.id === nationality)?.vectorBoost,
-    CAREER_OPTIONS.find((c) => c.id === career)?.vectorBoost,
-    HOBBY_OPTIONS.find((h) => h.id === hobby)?.vectorBoost,
-  ];
-  for (const boost of sources) {
-    if (!boost) continue;
-    for (const [k, v] of Object.entries(boost)) {
-      const idx = Number(k);
-      if (idx >= 0 && idx < 8 && typeof v === "number") {
-        next[idx] = Math.min(1, next[idx] + v);
-      }
-    }
-  }
-  return next;
 }

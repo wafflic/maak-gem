@@ -23,6 +23,7 @@ const MODES: Array<{ id: ExtendedMapMode; en: string; ar: string }> = [
 ];
 
 const VALID_MODES = new Set<ExtendedMapMode>(MODES.map((m) => m.id));
+const SURGE_CROWDED_ZONES = new Set(["Z08", "Z02", "Z03"]);
 
 const TRANSITION_AR: Record<string, string> = {
   walk: "مشي",
@@ -60,10 +61,17 @@ function MapContent() {
     });
   }, [mode, startId, goalId, plan.classification.routingWeights, tutSurgeActive]);
 
+  const surgeSupported = mode === "scenic_bardy" || mode === "low_crowd";
+
   const classicResult = useMemo(() => {
     if (mode === "scenic_bardy") return null;
-    return findRoute(startId, goalId, mode);
-  }, [startId, goalId, mode]);
+    return findRoute(
+      startId,
+      goalId,
+      mode,
+      tutSurgeActive && mode === "low_crowd" ? SURGE_CROWDED_ZONES : undefined
+    );
+  }, [startId, goalId, mode, tutSurgeActive]);
 
   const activeNodes = scenicResult?.nodes ?? classicResult?.nodes ?? [];
   const activeSteps = scenicResult?.steps ?? classicResult?.steps ?? [];
@@ -94,15 +102,26 @@ function MapContent() {
 
         <button
           type="button"
+          disabled={!surgeSupported}
           onClick={() => setTutSurgeActive((v) => !v)}
-          aria-pressed={tutSurgeActive}
-          className={`min-h-[44px] px-4 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
-            tutSurgeActive
-              ? "bg-terracotta text-white border-terracotta"
-              : "bg-white text-obsidian border-black/15 hover:border-terracotta hover:text-terracotta"
+          aria-pressed={surgeSupported && tutSurgeActive}
+          title={
+            surgeSupported
+              ? undefined
+              : t(
+                  "Switch to Scenic BARDY or Low Crowd mode to simulate crowd diversion",
+                  "اختر المسار المعماري أو الأقل ازدحاماً لمحاكاة تجنّب الذروة"
+                )
+          }
+          className={`min-h-[44px] px-4 rounded-full text-xs font-semibold border transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+            surgeSupported && tutSurgeActive
+              ? "bg-terracotta text-white border-terracotta cursor-pointer"
+              : "bg-white text-obsidian border-black/15 hover:border-terracotta hover:text-terracotta cursor-pointer"
           }`}
         >
-          {tutSurgeActive
+          {!surgeSupported
+            ? t("Surge Sim (Scenic / Low Crowd only)", "محاكاة الذروة (للمسار المعماري/الأقل ازدحاماً)")
+            : tutSurgeActive
             ? t("35k Surge Active (Tut Packed)", "ذروة 35 ألف مفعلة")
             : t("Simulate 35k Tut Surge", "محاكاة ذروة 35 ألف زائر")}
         </button>

@@ -16,6 +16,11 @@ const filesToCompile = [
   "lib/personalBridges.ts",
   "lib/artifactMatchingEngine.ts",
   "lib/zoneChallenges.ts",
+  "lib/hieroglyphs.ts",
+  "lib/zonePhotos.ts",
+  "lib/photoHopRoutes.ts",
+  "lib/physicalStations.ts",
+  "lib/assignedKings.ts",
 ].filter((f) => fs.existsSync(path.join(rootDir, f)));
 
 const tscJs = path.join(rootDir, "node_modules", "typescript", "bin", "tsc");
@@ -365,4 +370,281 @@ const arQs = new Set(ALL_GEM_ZONE_IDS.map((id) => getZoneChallenge(id).questionA
 assert.equal(enQs.size, 18, "All 18 GEM zones must have unique English challenge questions");
 assert.equal(arQs.size, 18, "All 18 GEM zones must have unique Arabic challenge questions");
 
-console.log("BARDY TASK 4 CHECKS PASSED: 24D IDF Matching (Kenji #1=Khufu), Rocchio, Fastest-Next-Stop (Z08->COMM 4m) & 18/18 Unique Challenges OK.");
+// 10. Tourist-to-Artifact Relation Matrix drives distinct suggested paths & explicit culture/career prose
+const { getPersonalBridge } = require(path.join(outDir, "lib", "personalBridges.js"));
+assert.ok(
+  kenjiBase.ranked[0].relations.culturePct > 0 && kenjiBase.ranked[0].relations.careerPct > 0,
+  "Matrix must expose per-dimension culture and career relation scores"
+);
+const euroDocMatch = rankArtifactsForVisitor({
+  nationality: "european",
+  career: "doctor",
+  hobby: "food",
+  groupChip: "family",
+  stepFree: false,
+  lowSensory: false,
+  visitedZoneIds: [],
+  sentimentByZone: {},
+});
+const kenjiPath = solveBardyJourney(
+  {
+    timeBudgetMin: 150,
+    uberExitBufferMin: 15,
+    groupChip: "senior",
+    selectedTileIds: ["engineering", "hidden_caves"],
+    isVisit2: false,
+    visitedZoneIds: [],
+    isAdult18Plus: true,
+    accessibilityFlags: { stepFree: true, tactileAudio: false, visualCaptions: false, lowSensory: false, zeroPhone: false },
+  },
+  undefined,
+  null,
+  [],
+  kenjiBase.zoneAffinities
+);
+const euroDocPath = solveBardyJourney(
+  {
+    timeBudgetMin: 150,
+    uberExitBufferMin: 15,
+    groupChip: "family",
+    selectedTileIds: ["calm_gardens"],
+    isVisit2: false,
+    visitedZoneIds: [],
+    isAdult18Plus: true,
+    accessibilityFlags: { stepFree: false, tactileAudio: false, visualCaptions: false, lowSensory: false, zeroPhone: false },
+  },
+  undefined,
+  null,
+  [],
+  euroDocMatch.zoneAffinities
+);
+assert.notDeepEqual(
+  kenjiPath.stops.map((s) => s.zoneId),
+  euroDocPath.stops.map((s) => s.zoneId),
+  "Different tourist profiles must yield distinct suggested paths from the relation matrix"
+);
+const sarahBridge = getPersonalBridge("Z02", "european", "engineer", "photography");
+assert.ok(
+  /european/i.test(sarahBridge.text_en) && /engineer/i.test(sarahBridge.text_en),
+  `Personal bridge must explicitly mention both culture and career, got: ${sarahBridge.text_en}`
+);
+
+// 11. Kindred King/Pharaoh matches visitor data packet
+const { matchKindredPharaoh } = require(path.join(outDir, "lib", "hieroglyphs.js"));
+const pharaohJpEng = matchKindredPharaoh("icon_chaser", ["Z01", "Z02"], {
+  nationality: "japanese",
+  career: "engineer",
+  hobby: "crafts",
+  groupChip: "solo",
+});
+const pharaohEuroDoc = matchKindredPharaoh("icon_chaser", ["Z01", "Z02"], {
+  nationality: "european",
+  career: "doctor",
+  hobby: "food",
+  groupChip: "senior",
+  stepFree: true,
+});
+const pharaohUsBiz = matchKindredPharaoh("icon_chaser", ["Z01", "Z02"], {
+  nationality: "american",
+  career: "business",
+  hobby: "photography",
+  groupChip: "solo",
+});
+const pharaohFamily = matchKindredPharaoh("icon_chaser", ["Z01", "Z02"], {
+  nationality: "global",
+  career: "student",
+  hobby: "photography",
+  groupChip: "family",
+});
+assert.equal(pharaohJpEng.id, "khufu", "Japanese Engineer should match King Khufu");
+assert.equal(pharaohEuroDoc.id, "hatshepsut", "European Doctor should match Queen Hatshepsut");
+assert.equal(pharaohUsBiz.id, "ramesses", "American Business Leader should match King Ramesses II");
+assert.equal(pharaohFamily.id, "tutankhamun", "Family Student should match King Tutankhamun");
+assert.ok(
+  /Japanese/i.test(pharaohJpEng.connection_en) && /Engineer/i.test(pharaohJpEng.connection_en),
+  "Pharaoh connection text must reference the visitor's data packet"
+);
+
+// 12. Approach A: 18/18 unique zone image files on disk + 4 distinct transition images + 0 duplicate imageUrls per PhotoHopRoute
+const { ZONE_PHOTOS, TRANSITION_PHOTOS } = require(path.join(outDir, "lib", "zonePhotos.js"));
+const { buildPhotoHopRoute } = require(path.join(outDir, "lib", "photoHopRoutes.js"));
+
+const zoneIds = Object.keys(ZONE_PHOTOS);
+assert.equal(zoneIds.length, 18, "ZONE_PHOTOS must map all 18 canonical GEM zones");
+const uniqueZoneSrcs = new Set(zoneIds.map((id) => ZONE_PHOTOS[id].src));
+assert.equal(
+  uniqueZoneSrcs.size,
+  18,
+  `All 18 zones must have unique image paths (found ${uniqueZoneSrcs.size})`
+);
+for (const photo of [...Object.values(ZONE_PHOTOS), ...Object.values(TRANSITION_PHOTOS)]) {
+  const rel = photo.src.replace(/^\//, "");
+  const fullPath = path.join(rootDir, "public", rel);
+  assert.ok(fs.existsSync(fullPath), `Missing image on disk: public/${rel}`);
+  const sizeKb = fs.statSync(fullPath).size / 1024;
+  assert.ok(sizeKb <= 250, `Image exceeds 250KB budget: public/${rel} (${Math.round(sizeKb)}KB)`);
+}
+for (const tPhoto of Object.values(TRANSITION_PHOTOS)) {
+  assert.ok(
+    !uniqueZoneSrcs.has(tPhoto.src),
+    `Transition image ${tPhoto.src} must not duplicate any zone photo`
+  );
+}
+for (const fromId of zoneIds) {
+  for (const toId of zoneIds) {
+    if (fromId === toId) continue;
+    const hop = buildPhotoHopRoute(fromId, toId, 4, true);
+    const urls = hop.steps.map((s) => s.imageUrl);
+    const uniqueUrls = new Set(urls);
+    assert.equal(
+      uniqueUrls.size,
+      urls.length,
+      `Duplicate imageUrl found in PhotoHopRoute ${fromId}->${toId}: ${urls.join(", ")}`
+    );
+  }
+}
+
+// 13. "I'm Interested — Similar Nearby" gravity-decayed similarity + live Like/Dislike route adaptation
+const interestedFromCave1 = findFastestNeedRelief("CAVE_01", "interested", true, []);
+assert.ok(interestedFromCave1, "I'm Interested pivot must find a similar nearby zone from CAVE_01");
+assert.ok(
+  interestedFromCave1.zoneId !== "CAVE_01" && /trait match/.test(interestedFromCave1.reasonEn),
+  `Expected similar nearby hall with trait match %, got ${JSON.stringify(interestedFromCave1)}`
+);
+
+const likeBoosted = rankArtifactsForVisitor({
+  nationality: "global",
+  career: "none",
+  hobby: "none",
+  groupChip: "solo",
+  stepFree: false,
+  lowSensory: false,
+  visitedZoneIds: [],
+  sentimentByZone: { CAVE_01: "liked" },
+});
+const dislikeShifted = rankArtifactsForVisitor({
+  nationality: "global",
+  career: "none",
+  hobby: "none",
+  groupChip: "solo",
+  stepFree: false,
+  lowSensory: false,
+  visitedZoneIds: [],
+  sentimentByZone: { CAVE_01: "disliked" },
+});
+const routeAfterLike = solveBardyJourney(
+  {
+    timeBudgetMin: 150,
+    uberExitBufferMin: 15,
+    groupChip: "solo",
+    selectedTileIds: ["royal_gold", "hidden_caves"],
+    isVisit2: false,
+    visitedZoneIds: [],
+    isAdult18Plus: true,
+    accessibilityFlags: { stepFree: false, tactileAudio: false, visualCaptions: false, lowSensory: false, zeroPhone: false },
+  },
+  undefined,
+  null,
+  ["Z01"],
+  likeBoosted.zoneAffinities
+);
+const routeAfterDislike = solveBardyJourney(
+  {
+    timeBudgetMin: 150,
+    uberExitBufferMin: 15,
+    groupChip: "solo",
+    selectedTileIds: ["royal_gold", "hidden_caves"],
+    isVisit2: false,
+    visitedZoneIds: [],
+    isAdult18Plus: true,
+    accessibilityFlags: { stepFree: false, tactileAudio: false, visualCaptions: false, lowSensory: false, zeroPhone: false },
+  },
+  { CAVE_01: 0.96 },
+  null,
+  ["Z01"],
+  dislikeShifted.zoneAffinities
+);
+assert.notDeepEqual(
+  routeAfterLike.stops.map((s) => s.zoneId),
+  routeAfterDislike.stops.map((s) => s.zoneId),
+  "Liking vs. disliking a hall must dynamically change the remaining route"
+);
+
+console.log("BARDY TASK 4 CHECKS PASSED: 24D IDF Matching (Kenji #1=Khufu), Matrix-Driven Paths, Explicit Culture/Career Bridges, 18/18 Unique Zone Images & 0 Duplicate Route Photos (306 pairs), Interested Nearby Pivot & Live Like/Dislike Rerouting, Rocchio, Fastest-Next-Stop (Z08->COMM 4m) & 18/18 Unique Challenges OK.");
+
+// 14. Stage 5 Checks: 7 Material-Impact Stations (S1–S7), 10 Real Photo-Permitted GEM Monarchs (incl. Niche Kings) & Personalized Wrapped Copy
+const { PHYSICAL_STATIONS, getStationForZone } = require(path.join(outDir, "lib", "physicalStations.js"));
+const {
+  ASSIGNED_GEM_KINGS,
+  pickAssignedKingsForRoute,
+  buildPersonalizedWrappedCopy,
+} = require(path.join(outDir, "lib", "assignedKings.js"));
+const { SCENIC_ZONE_META } = require(path.join(outDir, "lib", "scenicProfiles.js"));
+
+assert.equal(PHYSICAL_STATIONS.length, 7, "Must define exactly 7 Material-Impact Physical Stations (S1–S7)");
+const s4 = getStationForZone("Z08");
+assert.ok(s4 && s4.code === "S4" && s4.faq006NoCamera === true, "S4 at Z08 must enforce FAQ-006 no-camera conservation");
+assert.ok(getStationForZone("CAVE_01")?.code === "S7", "Hidden Caves must map to S7 Dry-Rub Relief");
+
+assert.ok(ASSIGNED_GEM_KINGS.length >= 10, "Must include iconic + authentic niche GEM monarchs");
+const nicheCount = ASSIGNED_GEM_KINGS.filter((k) => k.isNiche).length;
+assert.ok(nicheCount >= 5, `Expected >= 5 niche GEM monarchs inside the museum, got ${nicheCount}`);
+for (const king of ASSIGNED_GEM_KINGS) {
+  assert.equal(king.photoPermitted, true, `Assigned King ${king.id} must be photo-permitted`);
+  assert.ok(!king.validZoneIds.includes("Z08"), `Assigned King ${king.id} must NEVER include no-photo Z08`);
+  for (const zid of king.validZoneIds) {
+    assert.equal(
+      SCENIC_ZONE_META[zid]?.photoPermitted,
+      true,
+      `Zone ${zid} for King ${king.id} must be photoPermitted in SCENIC_ZONE_META`
+    );
+  }
+}
+
+const kenjiKings = pickAssignedKingsForRoute(["Z01", "Z02", "Z03", "Z09"], 2, {
+  career: "engineer",
+  nationality: "japanese",
+});
+assert.equal(kenjiKings[0].id, "khufu", "Engineer on Z09 route should receive King Khufu");
+
+const kenjiWrapped = buildPersonalizedWrappedCopy({
+  visitorName: "KENJI",
+  nationality: "japanese",
+  career: "engineer",
+  hobby: "crafts",
+  groupChip: "senior",
+  stepFree: true,
+  crewNames: ["KENJI", "Mom Fumiko"],
+  primaryKing: kenjiKings[0],
+  topHallLabelEn: "Khufu's Boats Museum",
+  topHallLabelAr: "متحف مراكب خوفو",
+  stampedCount: 3,
+  estKm: "2.1",
+  selfiesCount: 1,
+});
+const familyWrapped = buildPersonalizedWrappedCopy({
+  visitorName: "AMINA",
+  nationality: "egyptian",
+  career: "business",
+  hobby: "photography",
+  groupChip: "family",
+  stepFree: false,
+  crewNames: ["AMINA", "OMAR"],
+  primaryKing: ASSIGNED_GEM_KINGS[0],
+  topHallLabelEn: "Grand Hall — Ramesses II",
+  topHallLabelAr: "البهو العظيم — رمسيس الثاني",
+  stampedCount: 2,
+  estKm: "1.8",
+  selfiesCount: 0,
+});
+assert.notEqual(
+  kenjiWrapped.royalHeadlineEn,
+  familyWrapped.royalHeadlineEn,
+  "Personalized Wrapped headlines must differ cleanly between Kenji and Cairo Family"
+);
+assert.ok(
+  /You contributed to the GEM experience/i.test(kenjiWrapped.contributionSubtitleEn),
+  "Wrapped must include the GEM contributor subtitle"
+);
+
+console.log("BARDY TASK 5 CHECKS PASSED: S1-S7 Material-Impact Stations (S4 FAQ-006 OK), 10 Real Photo-Permitted GEM Monarchs (5 Iconic + 5 Niche), & Personalized Wrapped Copy OK.");

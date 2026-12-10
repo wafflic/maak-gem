@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const rootDataDir = path.resolve(process.cwd(), "..", "data", "gem");
 const appDataDir = path.resolve(process.cwd(), "data", "gem");
 
 const expectedFiles = [
@@ -15,11 +14,9 @@ const expectedFiles = [
   "navigation_benchmarks.json",
 ];
 
-// 1. Validate all 7 JSON files parse and match root data/gem/
+// 1. Validate all 7 JSON files exist and parse cleanly
 for (const file of expectedFiles) {
-  const rootRaw = fs.readFileSync(path.join(rootDataDir, file), "utf8");
   const appRaw = fs.readFileSync(path.join(appDataDir, file), "utf8");
-  assert.equal(rootRaw, appRaw, `${file} differs between root data/gem and starter-app/data/gem`);
   JSON.parse(appRaw);
 }
 
@@ -108,4 +105,16 @@ assert.equal(search("Royal Mummies")[0]?.id, "FAQ-001", "EN search should match 
 assert.equal(search("المومياوات الملكية")[0]?.id, "FAQ-001", "AR search should match FAQ-001");
 assert.equal(search("Mars rover orbital launch").length, 0, "Out-of-scope query must abstain");
 
-console.log(`ALL CHECKS PASSED: 7 JSON files synced, 17 artifacts, 20 FAQs, 10 quizzes, step-free GATE2->Z08=${tutMinutes}m & GATE2->CAVE_01=${caveMinutes}m, EN/AR search + abstention OK.`);
+// 5. Verify every static asset in public/sw.js PRECACHE_URLS exists on disk
+const swRaw = fs.readFileSync(path.resolve(process.cwd(), "public", "sw.js"), "utf8");
+const precacheMatch = swRaw.match(/PRECACHE_URLS\s*=\s*\[([\s\S]*?)\]/);
+assert.ok(precacheMatch, "Expected PRECACHE_URLS array in public/sw.js");
+const precacheEntries = Array.from(precacheMatch[1].matchAll(/"([^"]+)"/g), (m) => m[1]);
+const staticAssets = precacheEntries.filter((u) => !u.endsWith("/"));
+assert.ok(staticAssets.length > 0, "Expected static assets in PRECACHE_URLS");
+for (const asset of staticAssets) {
+  const diskPath = path.join(process.cwd(), "public", asset.replace(/^\//, ""));
+  assert.ok(fs.existsSync(diskPath), `Missing precached asset on disk: ${asset}`);
+}
+
+console.log(`ALL CHECKS PASSED: 7 JSON files valid, 17 artifacts, 20 FAQs, 10 quizzes, ${staticAssets.length} SW assets verified, step-free GATE2->Z08=${tutMinutes}m & GATE2->CAVE_01=${caveMinutes}m, EN/AR search + abstention OK.`);

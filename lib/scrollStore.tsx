@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  applyLivePivot,
   computeCrewScore,
   forgeScrollSignature,
   solveBardyJourney,
@@ -33,6 +32,7 @@ import {
   type HobbyId,
   type NationalityId,
 } from "./personalBridges";
+import { CREW_COLORS, pickAssignedKingsForRoute } from "./assignedKings";
 
 const STORAGE_KEY = "maak-gem-hack723-v3";
 
@@ -69,6 +69,22 @@ export interface BookedTicket {
   bookedAtIso: string;
 }
 
+export interface CrewMemberState {
+  id: string;
+  name: string;
+  color: string;
+  assignedKingId: string;
+  selfieZoneId: string | null;
+  selfieDataUrl: string | null;
+  verifiedAtMs: number | null;
+}
+
+export interface CrewZoneRoundResult {
+  picksByMemberId: Record<string, number>;
+  winnerMemberId: string | null;
+  bestAccuracyPct: number;
+}
+
 export interface BardySessionState {
   input: VisitorInput;
   viewMode: ViewMode;
@@ -82,6 +98,9 @@ export interface BardySessionState {
   hobby: HobbyId;
   completedZoneIds: string[];
   polishedZoneIds: string[];
+  stampedStationCodes: string[];
+  crewMembers: CrewMemberState[];
+  crewGameResultsByZone: Record<string, CrewZoneRoundResult>;
   vibeStampsByZone: Record<string, string>;
   sentimentByZone: Record<string, ZoneSentiment>; // Anonymous liked/disliked zone telemetry
   guessAccuraciesByZone: Record<string, number>;
@@ -100,6 +119,21 @@ export interface BardySessionState {
 }
 
 const DEFAULT_PRESET = TICKET_PRESETS[0];
+
+function makeDefaultCrew(visitorName: string, routeZoneIds: string[] = ["Z01", "Z02", "Z03", "Z09"]): CrewMemberState[] {
+  const kings = pickAssignedKingsForRoute(routeZoneIds, 1, { career: "engineer", nationality: "european" });
+  return [
+    {
+      id: "crew-1",
+      name: visitorName.trim() || "SARAH",
+      color: CREW_COLORS[0],
+      assignedKingId: kings[0]?.id ?? "khufu",
+      selfieZoneId: null,
+      selfieDataUrl: null,
+      verifiedAtMs: null,
+    },
+  ];
+}
 
 function makeInitialState(): BardySessionState {
   return {
@@ -125,6 +159,9 @@ function makeInitialState(): BardySessionState {
     hobby: "photography",
     completedZoneIds: [],
     polishedZoneIds: [],
+    stampedStationCodes: [],
+    crewMembers: makeDefaultCrew("SARAH"),
+    crewGameResultsByZone: {},
     vibeStampsByZone: {},
     sentimentByZone: {},
     guessAccuraciesByZone: {},
@@ -149,17 +186,10 @@ interface BardyContextValue {
   setViewMode: (mode: ViewMode) => void;
   continueAsGuest: () => void;
   signOutGoogle: () => void;
-  applyRealGoogleSignIn: (profile: {
-    name: string;
-    email: string;
-    picture?: string;
-    locale?: string;
-  }) => void;
   confirmTicketBooking: (
     ticket: Omit<BookedTicket, "bookingCode" | "bookedAtIso">
   ) => void;
   clearTicketBooking: () => void;
-  applyPreset: (presetId: string) => void;
   updateInput: (patch: Partial<VisitorInput>) => void;
   setVisitorName: (name: string) => void;
   setPersonalMirror: (patch: {
@@ -167,11 +197,14 @@ interface BardyContextValue {
     career?: CareerId;
     hobby?: HobbyId;
   }) => void;
-  toggleTile: (tileId: string) => void;
   toggleAccessibility: (key: keyof VisitorInput["accessibilityFlags"]) => void;
   applyGoogleSyncProfile: (profileId: string) => void;
   clearGoogleSyncNote: () => void;
   markPolished: (zoneId: string) => void;
+  toggleStationStamp: (stationCode: string) => void;
+  setCrewMembers: (members: CrewMemberState[]) => void;
+  recordCrewRound: (zoneId: string, picksByMemberId: Record<string, number>) => void;
+  recordKingSelfie: (memberId: string, zoneId: string, selfieDataUrl: string) => void;
   completeStop: (zoneId: string) => void;
   setVibeStamp: (zoneId: string, stampId: string) => void;
   setZoneSentiment: (zoneId: string, sentiment: ZoneSentiment) => void;
@@ -185,7 +218,6 @@ interface BardyContextValue {
   toggleQuietMode: () => void;
   toggleLargeText: () => void;
   startVisit2: () => void;
-  resetSession: () => void;
 }
 
 const BardyContext = createContext<BardyContextValue | null>(null);
@@ -204,6 +236,17 @@ export function BardyProvider({ children }: { children: ReactNode }) {
           setState((prev) => ({
             ...prev,
             ...parsed,
+            stampedStationCodes: Array.isArray(parsed.stampedStationCodes)
+              ? parsed.stampedStationCodes
+              : prev.stampedStationCodes,
+            crewMembers:
+              Array.isArray(parsed.crewMembers) && parsed.crewMembers.length > 0
+                ? parsed.crewMembers
+                : prev.crewMembers,
+            crewGameResultsByZone:
+              parsed.crewGameResultsByZone && typeof parsed.crewGameResultsByZone === "object"
+                ? parsed.crewGameResultsByZone
+                : prev.crewGameResultsByZone,
             input: {
               ...prev.input,
               ...parsed.input,
@@ -234,7 +277,16 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         input: { ...state.input, googleKeywords: [] },
         googleSyncDiscardedNote: null,
       };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+      } catch {
+        // If selfie thumbnails exceed storage quota, persist metadata without data URLs
+        const slim: BardySessionState = {
+          ...sanitized,
+          crewMembers: sanitized.crewMembers.map((m) => ({ ...m, selfieDataUrl: null })),
+        };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      }
     } catch {
       // Private-mode fallback
     }
@@ -255,57 +307,6 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     }
     return next;
   }, [state.crowdOverrides, state.sentimentByZone]);
-
-  const basePlan = useMemo(
-    () =>
-      solveBardyJourney(
-        state.input,
-        effectiveCrowdOverrides,
-        state.activePivot,
-        state.completedZoneIds
-      ),
-    [state.input, effectiveCrowdOverrides, state.activePivot, state.completedZoneIds]
-  );
-
-  // Stage E2: Hard Fastest-Next-Stop Need Interrupt — immediately splice nearest relief node at stops[afterIdx + 1]
-  const plan = useMemo(() => {
-    const inj = state.urgentNeedInjection;
-    if (!inj) return basePlan;
-    const { afterIdx, relief } = inj;
-    const stops = [...basePlan.stops];
-    const currentZone = stops[Math.min(afterIdx, Math.max(0, stops.length - 1))]?.zoneId ?? "GATE2";
-    // If current stop is already the relief zone, avoid duplicating it
-    if (currentZone === relief.zoneId) return basePlan;
-    // Remove any duplicate of relief.zoneId anywhere else in the route so it moves cleanly to NEXT STOP
-    const existingIdx = stops.findIndex((s) => s.zoneId === relief.zoneId);
-    if (existingIdx !== -1) {
-      stops.splice(existingIdx, 1);
-    }
-    const safeInsertAt = Math.min(stops.length, Math.max(1, afterIdx + 1));
-    const legRoute = findScenicRoute(
-      currentZone,
-      relief.zoneId,
-      basePlan.classification.routingWeights
-    );
-    const meta = SCENIC_ZONE_META[relief.zoneId];
-    const injectedStop = {
-      zoneId: relief.zoneId,
-      arrivalMin: (stops[safeInsertAt - 1]?.arrivalMin ?? 0) + (stops[safeInsertAt - 1]?.dwellMin ?? 15) + relief.walkMin,
-      dwellMin: Math.min(18, meta?.defaultDwellMin ?? 15),
-      walkFromPrevMin: legRoute?.totalMinutes ?? relief.walkMin,
-      scenic: meta?.scenic ?? { awe: 0.4, calm: 0.9, intimacy: 0.7, contrast: 0.5 },
-      utilityScore: 1.0,
-      isRestBreak: relief.zoneId === "COMM" || relief.zoneId === "GARDENS",
-      isRareGem: relief.zoneId.startsWith("CAVE_") || relief.zoneId === "Z09",
-      routeToHere: legRoute,
-    };
-    stops.splice(safeInsertAt, 0, injectedStop);
-    return {
-      ...basePlan,
-      stops,
-      totalWalkMin: basePlan.totalWalkMin + injectedStop.walkFromPrevMin,
-    };
-  }, [basePlan, state.urgentNeedInjection]);
 
   const artifactMatch = useMemo(
     () =>
@@ -331,15 +332,114 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  const basePlan = useMemo(
+    () =>
+      solveBardyJourney(
+        state.input,
+        effectiveCrowdOverrides,
+        state.activePivot,
+        state.completedZoneIds,
+        artifactMatch.zoneAffinities
+      ),
+    [
+      state.input,
+      effectiveCrowdOverrides,
+      state.activePivot,
+      state.completedZoneIds,
+      artifactMatch.zoneAffinities,
+    ]
+  );
+
+  // Stage E2: Hard Fastest-Next-Stop Need Interrupt — immediately splice nearest relief node at stops[afterIdx + 1]
+  const plan = useMemo(() => {
+    const inj = state.urgentNeedInjection;
+    if (!inj) return basePlan;
+    const { afterIdx, relief } = inj;
+    const stops = [...basePlan.stops];
+    const clampedAfterIdx = Math.min(afterIdx, Math.max(0, stops.length - 1));
+    const currentZone = stops[clampedAfterIdx]?.zoneId ?? "GATE2";
+    // If current stop is already the relief zone, avoid duplicating it
+    if (currentZone === relief.zoneId) return basePlan;
+    // Remove any duplicate of relief.zoneId anywhere else in the route so it moves cleanly to NEXT STOP
+    let insertIdx = clampedAfterIdx + 1;
+    const existingIdx = stops.findIndex((s) => s.zoneId === relief.zoneId);
+    if (existingIdx !== -1) {
+      stops.splice(existingIdx, 1);
+      if (existingIdx <= clampedAfterIdx) {
+        insertIdx = Math.max(1, insertIdx - 1);
+      }
+    }
+    const safeInsertAt = Math.min(stops.length, Math.max(1, insertIdx));
+    const meta = SCENIC_ZONE_META[relief.zoneId];
+    const injectedStop = {
+      zoneId: relief.zoneId,
+      arrivalMin: 0,
+      dwellMin: Math.min(18, meta?.defaultDwellMin ?? 15),
+      walkFromPrevMin: relief.walkMin,
+      scenic: meta?.scenic ?? { awe: 0.4, calm: 0.9, intimacy: 0.7, contrast: 0.5 },
+      utilityScore: 1.0,
+      isRestBreak: relief.zoneId === "COMM" || relief.zoneId === "GARDENS",
+      isRareGem: relief.zoneId.startsWith("CAVE_") || relief.zoneId === "Z09",
+      routeToHere: null,
+    };
+    stops.splice(safeInsertAt, 0, injectedStop);
+
+    let prevNode = "GATE2";
+    let clockMin = 0;
+    let totalWalkMin = 0;
+    let totalDwellMin = 0;
+    const recomputedStops = stops.map((s) => {
+      const routeToHere = findScenicRoute(prevNode, s.zoneId, basePlan.classification.routingWeights);
+      const walkFromPrevMin = routeToHere?.totalMinutes ?? s.walkFromPrevMin;
+      clockMin += walkFromPrevMin;
+      const arrivalMin = clockMin;
+      clockMin += s.dwellMin;
+      totalWalkMin += walkFromPrevMin;
+      totalDwellMin += s.dwellMin;
+      prevNode = s.zoneId;
+      return {
+        ...s,
+        arrivalMin,
+        walkFromPrevMin,
+        routeToHere,
+      };
+    });
+    const exitRouteToGate2 = findScenicRoute(prevNode, "GATE2", basePlan.classification.routingWeights);
+
+    return {
+      ...basePlan,
+      stops: recomputedStops,
+      totalWalkMin,
+      totalDwellMin,
+      exitRouteToGate2,
+    };
+  }, [basePlan, state.urgentNeedInjection]);
+
   const crewScore = useMemo(() => {
     const accs = Object.values(state.guessAccuraciesByZone);
+    const selfiesVerified = state.crewMembers.filter((m) => m.selfieZoneId !== null).length;
+    if (accs.length === 0 && selfiesVerified === 0) {
+      return {
+        total: 0,
+        eyePts: 0,
+        hiddenPts: 0,
+        pacePts: 0,
+        percentileTop: 100,
+      };
+    }
     const walked =
       state.completedZoneIds.length > 0
         ? state.completedZoneIds
         : plan.stops.map((s) => s.zoneId);
     const tookRest = walked.includes("COMM") || walked.includes("GARDENS");
-    return computeCrewScore(accs, walked, tookRest);
-  }, [state.guessAccuraciesByZone, state.completedZoneIds, plan.stops]);
+    const base = computeCrewScore(accs, walked, tookRest);
+    const selfieBonus = selfiesVerified * 300;
+    const total = Math.min(1000, (accs.length > 0 ? base.total : 0) + selfieBonus);
+    return {
+      ...base,
+      total,
+    };
+  }, [state.guessAccuraciesByZone, state.crewMembers, state.completedZoneIds, plan.stops]);
 
   const signature = useMemo(() => {
     const walked =
@@ -362,63 +462,6 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     state.activePivot,
   ]);
 
-  const applyPreset = useCallback((presetId: string) => {
-    const preset = TICKET_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    const aliasIdx = TICKET_PRESETS.findIndex((p) => p.id === presetId);
-    const nat: NationalityId =
-      presetId === "local_visit2" || presetId === "rehla_bus"
-        ? "egyptian"
-        : presetId === "tight_solo"
-        ? "chinese"
-        : "european";
-    const car: CareerId =
-      presetId === "rehla_bus"
-        ? "student"
-        : presetId === "tight_solo"
-        ? "engineer"
-        : presetId === "local_visit2"
-        ? "artist"
-        : "doctor";
-    const hob: HobbyId =
-      presetId === "foreign_family"
-        ? "food"
-        : presetId === "tight_solo"
-        ? "photography"
-        : "sailing";
-
-    setState((prev) => ({
-      ...prev,
-      nationality: nat,
-      career: car,
-      hobby: hob,
-      input: {
-        timeBudgetMin: preset.timeBudgetMin,
-        uberExitBufferMin: preset.uberExitBufferMin,
-        groupChip: preset.groupChip,
-        selectedTileIds: [...preset.selectedTileIds],
-        isVisit2: preset.isVisit2,
-        visitedZoneIds:
-          preset.visitedZoneIds.length > 0
-            ? [...preset.visitedZoneIds]
-            : prev.visit2HistoryZoneIds,
-        isAdult18Plus: preset.isAdult18Plus,
-        accessibilityFlags: { ...preset.accessibilityFlags },
-        googleKeywords: [],
-      },
-      completedZoneIds: [],
-      polishedZoneIds: [],
-      vibeStampsByZone: {},
-      sentimentByZone: {},
-      guessAccuraciesByZone: {},
-      photoStationIds: [],
-      activePivot: null,
-      quietMode: preset.accessibilityFlags.lowSensory,
-      crewAlias: CREW_ALIASES[aliasIdx % CREW_ALIASES.length],
-      googleSyncDiscardedNote: null,
-    }));
-  }, []);
-
   const updateInput = useCallback((patch: Partial<VisitorInput>) => {
     setState((prev) => {
       const nextInput = { ...prev.input, ...patch };
@@ -430,13 +473,21 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         ...prev,
         input: nextInput,
         activePivot: null,
+        urgentNeedInjection: null,
         googleSyncDiscardedNote: isMinorOrRehla ? null : prev.googleSyncDiscardedNote,
       };
     });
   }, []);
 
   const setVisitorName = useCallback((name: string) => {
-    setState((prev) => ({ ...prev, visitorName: name.slice(0, 14) }));
+    const trimmed = name.slice(0, 14);
+    setState((prev) => ({
+      ...prev,
+      visitorName: trimmed,
+      crewMembers: prev.crewMembers.map((m, idx) =>
+        idx === 0 ? { ...m, name: trimmed.trim() || "TRAVELER" } : m
+      ),
+    }));
   }, []);
 
   const setPersonalMirror = useCallback(
@@ -461,25 +512,12 @@ export function BardyProvider({ children }: { children: ReactNode }) {
             selectedTileIds: derivedTiles,
           },
           activePivot: null,
+          urgentNeedInjection: null,
         };
       });
     },
     []
   );
-
-  const toggleTile = useCallback((tileId: string) => {
-    setState((prev) => {
-      const exists = prev.input.selectedTileIds.includes(tileId);
-      const next = exists
-        ? prev.input.selectedTileIds.filter((id) => id !== tileId)
-        : [...prev.input.selectedTileIds.slice(-2), tileId];
-      return {
-        ...prev,
-        input: { ...prev.input, selectedTileIds: next },
-        activePivot: null,
-      };
-    });
-  }, []);
 
   const toggleAccessibility = useCallback(
     (key: keyof VisitorInput["accessibilityFlags"]) => {
@@ -496,6 +534,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
           },
           quietMode: key === "lowSensory" && nextVal ? true : prev.quietMode,
           activePivot: null,
+          urgentNeedInjection: null,
         };
       });
     },
@@ -525,53 +564,6 @@ export function BardyProvider({ children }: { children: ReactNode }) {
       input: { ...prev.input, googleKeywords: [] },
     }));
   }, []);
-
-  const applyRealGoogleSignIn = useCallback(
-    (profile: { name: string; email: string; picture?: string; locale?: string }) => {
-      const firstName =
-        profile.name
-          .trim()
-          .split(/\s+/)[0]
-          ?.replace(/[^A-Za-z\u0600-\u06FF]/g, "")
-          .toUpperCase()
-          .slice(0, 14) || "TRAVELER";
-      const loc = (profile.locale ?? "").toLowerCase();
-      const nat: NationalityId = loc.startsWith("zh")
-        ? "chinese"
-        : loc.startsWith("ja")
-        ? "japanese"
-        : loc.startsWith("ar")
-        ? "egyptian"
-        : loc.includes("us")
-        ? "american"
-        : "european";
-
-      setState((prev) => {
-        const derivedTiles = deriveTileIdsFromMirror(
-          nat,
-          prev.career,
-          prev.hobby,
-          prev.input.isVisit2
-        );
-        return {
-          ...prev,
-          authMode: "google",
-          googleEmail: profile.email,
-          googlePicture: profile.picture ?? null,
-          visitorName: firstName,
-          nationality: nat,
-          input: {
-            ...prev.input,
-            selectedTileIds: derivedTiles,
-            googleKeywords: [],
-          },
-          activePivot: null,
-          googleSyncDiscardedNote: `Signed in via Google (${profile.email}) · Name inscribed on BARDY · Zero data stored on servers`,
-        };
-      });
-    },
-    []
-  );
 
   const confirmTicketBooking = useCallback(
     (ticket: Omit<BookedTicket, "bookingCode" | "bookedAtIso">) => {
@@ -633,11 +625,28 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         profile.hobby,
         profile.isVisit2
       );
+      const nextCrew = prev.crewMembers.map((m, idx) =>
+        idx === 0
+          ? {
+              ...m,
+              name: profile.name,
+              assignedKingId:
+                profile.career === "engineer"
+                  ? "khufu"
+                  : profile.career === "doctor"
+                  ? "hatshepsut"
+                  : m.assignedKingId,
+            }
+          : idx === 1 && profile.name === "KENJI"
+          ? { ...m, name: "Mom Fumiko", assignedKingId: "hatshepsut" }
+          : m
+      );
       return {
         ...prev,
         authMode: "google",
         googleEmail: `${profile.name.toLowerCase()}@gmail.com`,
         visitorName: profile.name,
+        crewMembers: nextCrew,
         nationality: profile.nationality,
         career: profile.career,
         hobby: profile.hobby,
@@ -671,6 +680,80 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         : { ...prev, polishedZoneIds: [...prev.polishedZoneIds, zoneId] }
     );
   }, []);
+
+  const toggleStationStamp = useCallback((stationCode: string) => {
+    setState((prev) => {
+      const exists = prev.stampedStationCodes.includes(stationCode);
+      return {
+        ...prev,
+        stampedStationCodes: exists
+          ? prev.stampedStationCodes.filter((c) => c !== stationCode)
+          : [...prev.stampedStationCodes, stationCode],
+      };
+    });
+  }, []);
+
+  const setCrewMembers = useCallback((members: CrewMemberState[]) => {
+    setState((prev) => ({
+      ...prev,
+      crewMembers: members.slice(0, 4),
+    }));
+  }, []);
+
+  const recordCrewRound = useCallback(
+    (zoneId: string, picksByMemberId: Record<string, number>) => {
+      setState((prev) => {
+        const entries = Object.entries(picksByMemberId);
+        if (entries.length === 0) return prev;
+        let winnerMemberId: string | null = null;
+        let bestAccuracyPct = -1;
+        for (const [mid, acc] of entries) {
+          if (acc > bestAccuracyPct) {
+            bestAccuracyPct = acc;
+            winnerMemberId = mid;
+          }
+        }
+        const avgAcc = Math.round(
+          entries.reduce((sum, [, a]) => sum + a, 0) / entries.length
+        );
+        return {
+          ...prev,
+          crewGameResultsByZone: {
+            ...prev.crewGameResultsByZone,
+            [zoneId]: {
+              picksByMemberId,
+              winnerMemberId,
+              bestAccuracyPct,
+            },
+          },
+          guessAccuraciesByZone: {
+            ...prev.guessAccuraciesByZone,
+            [zoneId]: avgAcc,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const recordKingSelfie = useCallback(
+    (memberId: string, zoneId: string, selfieDataUrl: string) => {
+      setState((prev) => ({
+        ...prev,
+        crewMembers: prev.crewMembers.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                selfieZoneId: zoneId,
+                selfieDataUrl,
+                verifiedAtMs: Date.now(),
+              }
+            : m
+        ),
+      }));
+    },
+    []
+  );
 
   const completeStop = useCallback((zoneId: string) => {
     setState((prev) => {
@@ -737,6 +820,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
           selectedTileIds: nextTiles,
         },
         activePivot: null,
+        urgentNeedInjection: null,
       };
     });
   }, []);
@@ -771,28 +855,31 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     ): FastestNeedReliefResult | null => {
       let reliefResult: FastestNeedReliefResult | null = null;
       if (pivot && currentZoneId) {
+        const dislikedZones = Object.entries(state.sentimentByZone)
+          .filter(([, v]) => v === "disliked")
+          .map(([k]) => k);
         reliefResult = findFastestNeedRelief(
           currentZoneId,
           pivot,
-          state.input.accessibilityFlags.stepFree
+          state.input.accessibilityFlags.stepFree,
+          [...state.completedZoneIds, ...dislikedZones]
         );
       }
-      setState((prev) => {
-        if (pivot) {
-          applyLivePivot(plan, prev.input, prev.completedZoneIds, pivot, prev.crowdOverrides);
-        }
-        return {
-          ...prev,
-          activePivot: pivot,
-          urgentNeedInjection:
-            pivot && reliefResult && typeof currentStopIdx === "number"
-              ? { afterIdx: currentStopIdx, relief: reliefResult }
-              : null,
-        };
-      });
+      setState((prev) => ({
+        ...prev,
+        activePivot: pivot,
+        urgentNeedInjection:
+          pivot && reliefResult && typeof currentStopIdx === "number"
+            ? { afterIdx: currentStopIdx, relief: reliefResult }
+            : null,
+      }));
       return reliefResult;
     },
-    [plan, state.input.accessibilityFlags.stepFree]
+    [
+      state.input.accessibilityFlags.stepFree,
+      state.completedZoneIds,
+      state.sentimentByZone,
+    ]
   );
 
   const toggleQuietMode = useCallback(() => {
@@ -826,15 +913,12 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         guessAccuraciesByZone: {},
         photoStationIds: [],
         activePivot: null,
+        urgentNeedInjection: null,
         googleSyncDiscardedNote: null,
         visit2HistoryZoneIds: seen,
       };
     });
   }, [plan.stops]);
-
-  const resetSession = useCallback(() => {
-    setState(makeInitialState());
-  }, []);
 
   return (
     <BardyContext.Provider
@@ -848,18 +932,19 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         setViewMode,
         continueAsGuest,
         signOutGoogle,
-        applyRealGoogleSignIn,
         confirmTicketBooking,
         clearTicketBooking,
-        applyPreset,
         updateInput,
         setVisitorName,
         setPersonalMirror,
-        toggleTile,
         toggleAccessibility,
         applyGoogleSyncProfile,
         clearGoogleSyncNote,
         markPolished,
+        toggleStationStamp,
+        setCrewMembers,
+        recordCrewRound,
+        recordKingSelfie,
         completeStop,
         setVibeStamp,
         setZoneSentiment,
@@ -869,7 +954,6 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         toggleQuietMode,
         toggleLargeText,
         startVisit2,
-        resetSession,
       }}
     >
       {children}

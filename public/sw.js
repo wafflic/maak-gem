@@ -1,4 +1,4 @@
-const CACHE_NAME = "maak-gem-v16";
+const CACHE_NAME = "maak-gem-v18";
 const PRECACHE_URLS = [
   "/",
   "/journey/",
@@ -7,17 +7,27 @@ const PRECACHE_URLS = [
   "/ask/",
   "/manifest.json",
   "/images/gate2.jpg",
+  "/images/gardens.jpg",
   "/images/obelisk.jpg",
   "/images/ramesses.jpg",
+  "/images/commercial.jpg",
+  "/images/childrens_museum.jpg",
+  "/images/special_immersive.jpg",
+  "/images/khufu_boat.jpg",
   "/images/staircase.jpg",
   "/images/gallery_1_3.jpg",
+  "/images/gallery_4_6.jpg",
+  "/images/gallery_7_9.jpg",
+  "/images/gallery_10_12.jpg",
   "/images/tutankhamun.jpg",
-  "/images/khufu_boat.jpg",
-  "/images/special_immersive.jpg",
   "/images/cave_gallery.jpg",
   "/images/cave_02_valley.jpg",
   "/images/cave_03_hathor.jpg",
+  "/images/cave_04_alexandria.jpg",
   "/images/glass_lift.jpg",
+  "/images/upper_concourse.jpg",
+  "/images/khufu_walkway.jpg",
+  "/images/tut_portal.jpg",
   "/images/papyrus_texture.jpg",
 ];
 
@@ -39,9 +49,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/_next/hmr") || url.pathname.includes("webpack-hmr")) return;
 
-  // Network-first for HTML navigations so deploys immediately show fresh pages, with offline cache fallback
-  if (event.request.mode === "navigate") {
+  // Network-first for HTML navigations and Next.js JS/CSS bundles so dev & deploys never serve mismatched chunks, with offline cache fallback
+  if (event.request.mode === "navigate" || url.pathname.startsWith("/_next/")) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {

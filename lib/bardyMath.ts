@@ -24,7 +24,12 @@ import {
   type ScenicRoutingWeights,
 } from "./hereAdapter";
 
-export type PivotType = "too_crowded" | "need_rest" | "hungry" | "short_on_time";
+export type PivotType =
+  | "too_crowded"
+  | "need_rest"
+  | "hungry"
+  | "short_on_time"
+  | "interested";
 
 export interface VisitorAccessibilityFlags {
   stepFree: boolean;
@@ -284,13 +289,18 @@ function stopUtility(
   crowdCap: number,
   isVisit2: boolean,
   seenSet: Set<string>,
-  encoreMode: boolean
+  encoreMode: boolean,
+  matrixAffinity?: number
 ): number {
   const meta = SCENIC_ZONE_META[zoneId];
   if (!meta) return 0;
   if (!encoreMode && isVisit2 && seenSet.has(zoneId)) return -1;
 
-  const affinity = dot8(userVector, meta.featureVector) / 4.2;
+  const baseAffinity = dot8(userVector, meta.featureVector) / 4.2;
+  const affinity =
+    typeof matrixAffinity === "number"
+      ? baseAffinity * 0.3 + matrixAffinity * 0.7
+      : baseAffinity;
   const crowdPenalty =
     crowdLevel > crowdCap ? 0.55 + (crowdLevel - crowdCap) * 1.4 : crowdLevel * 0.22;
   const rareBoost = meta.isRareGem ? 0.18 + userVector[1] * 0.25 : 0;
@@ -304,7 +314,8 @@ export function solveBardyJourney(
   input: VisitorInput,
   crowdOverrides?: Record<string, number>,
   pivot: PivotType | null = null,
-  forcedCompletedZoneIds: string[] = []
+  forcedCompletedZoneIds: string[] = [],
+  artifactZoneAffinities?: Record<string, number>
 ): BardyJourneyPlan {
   const classification = classifyVisitor(input);
   const { primary, userVector } = classification;
@@ -381,6 +392,8 @@ export function solveBardyJourney(
     }
   }
 
+  const lockedCount = pickedIds.length;
+
   let restInserted = pickedIds.some((id) => SCENIC_ZONE_META[id]?.isRestZone);
 
   // If "need_rest" or "hungry" pivot triggered right now, insert nearest rest/dining node if budget allows
@@ -390,7 +403,7 @@ export function solveBardyJourney(
         ? "COMM"
         : input.accessibilityFlags.lowSensory || userVector[4] > 0.8
         ? "GARDENS"
-        : "GARDENS";
+        : "COMM";
     const route = findScenicRoute(currentId, restTarget, weights);
     const restExit = findScenicRoute(restTarget, "GATE2", weights);
     const restReturn = restExit ? restExit.totalMinutes : 6;
@@ -468,7 +481,8 @@ export function solveBardyJourney(
         primary.crowdCap,
         input.isVisit2,
         seenSet,
-        encoreMode
+        encoreMode,
+        artifactZoneAffinities?.[zoneId]
       );
       if (baseUtil < 0) continue;
 
@@ -497,7 +511,6 @@ export function solveBardyJourney(
   }
 
   // Peak-End 2-opt refinement: keep completed stops pinned, move Grand Staircase / peak awe near 70-80% if possible
-  const lockedCount = forcedCompletedZoneIds.length;
   const freeSlice = pickedIds.slice(lockedCount);
   if (freeSlice.length >= 3) {
     const aweIdx = freeSlice.reduce((bestI, id, i, arr) => {
@@ -563,7 +576,16 @@ export function solveBardyJourney(
       scenic: meta.scenic,
       utilityScore: Math.max(
         0.1,
-        stopUtility(zoneId, userVector, crowdLevel, primary.crowdCap, input.isVisit2, seenSet, true)
+        stopUtility(
+          zoneId,
+          userVector,
+          crowdLevel,
+          primary.crowdCap,
+          input.isVisit2,
+          seenSet,
+          true,
+          artifactZoneAffinities?.[zoneId]
+        )
       ),
       isRestBreak: meta.isRestZone,
       isRareGem: meta.isRareGem,

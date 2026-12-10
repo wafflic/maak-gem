@@ -89,7 +89,7 @@ export interface KindredPharaohCipher {
   sourceRef: string;
 }
 
-export const KINDRED_PHARAOHS: readonly KindredPharaohCipher[] = [
+const KINDRED_PHARAOHS: readonly KindredPharaohCipher[] = [
   {
     id: "khufu",
     answer: "KHUFU",
@@ -232,25 +232,183 @@ export const KINDRED_PHARAOHS: readonly KindredPharaohCipher[] = [
   },
 ];
 
+import type { CareerId, HobbyId, NationalityId } from "./personalBridges";
+import { CAREER_OPTIONS, HOBBY_OPTIONS, NATIONALITY_OPTIONS } from "./personalBridges";
+
+export interface PharaohDataPacket {
+  nationality?: NationalityId;
+  career?: CareerId;
+  hobby?: HobbyId;
+  groupChip?: string;
+  stepFree?: boolean;
+  lowSensory?: boolean;
+  isVisit2?: boolean;
+  topArtifactZoneId?: string;
+}
+
 export function matchKindredPharaoh(
   archetypeId: string,
-  stopIds: string[]
+  stopIds: string[],
+  packet?: PharaohDataPacket
 ): KindredPharaohCipher {
-  if (archetypeId === "builder_maker" || stopIds.includes("Z09")) {
-    return KINDRED_PHARAOHS[0]; // Khufu
+  const scores: Record<string, number> = {
+    khufu: 0,
+    ramesses: 0,
+    hatshepsut: 0,
+    thutmose: 0,
+    tutankhamun: 0,
+  };
+
+  // 1. Career signals (strongest personal-packet driver)
+  switch (packet?.career) {
+    case "engineer":
+      scores.khufu += 6;
+      scores.ramesses += 2;
+      break;
+    case "doctor":
+      scores.hatshepsut += 6;
+      scores.thutmose += 2;
+      break;
+    case "artist":
+      scores.thutmose += 5;
+      scores.tutankhamun += 4;
+      break;
+    case "educator":
+      scores.hatshepsut += 5;
+      scores.thutmose += 3;
+      break;
+    case "business":
+      scores.ramesses += 6;
+      scores.hatshepsut += 2;
+      break;
+    case "student":
+      scores.tutankhamun += 6;
+      scores.khufu += 2;
+      break;
+    default:
+      break;
   }
-  if (archetypeId === "hidden_explorer" || stopIds.some((id) => id.startsWith("CAVE_"))) {
-    return KINDRED_PHARAOHS[3]; // Thutmose III
+
+  // 2. Nationality / cultural heritage signals
+  switch (packet?.nationality) {
+    case "japanese":
+      scores.khufu += 4;
+      scores.hatshepsut += 2;
+      break;
+    case "chinese":
+      scores.khufu += 3;
+      scores.hatshepsut += 3;
+      break;
+    case "egyptian":
+      scores.ramesses += 3;
+      scores.thutmose += 3;
+      break;
+    case "european":
+      scores.hatshepsut += 4;
+      scores.tutankhamun += 2;
+      break;
+    case "american":
+      scores.ramesses += 4;
+      scores.tutankhamun += 3;
+      break;
+    case "arab_gulf":
+      scores.ramesses += 3;
+      scores.hatshepsut += 3;
+      break;
+    default:
+      break;
   }
-  if (
-    archetypeId === "step_free_walker" ||
-    archetypeId === "low_sensory" ||
-    archetypeId === "deep_historian"
-  ) {
-    return KINDRED_PHARAOHS[2]; // Hatshepsut
+
+  // 3. Hobby / interest signals
+  switch (packet?.hobby) {
+    case "sailing":
+    case "crafts":
+      scores.khufu += 4;
+      scores.thutmose += 2;
+      break;
+    case "music":
+      scores.hatshepsut += 3;
+      scores.thutmose += 3;
+      break;
+    case "food":
+      scores.hatshepsut += 4;
+      scores.tutankhamun += 2;
+      break;
+    case "photography":
+      scores.ramesses += 4;
+      scores.tutankhamun += 3;
+      break;
+    case "sports":
+      scores.ramesses += 4;
+      scores.tutankhamun += 2;
+      break;
+    default:
+      break;
   }
-  if (archetypeId === "family_crew" || archetypeId === "rehla_school") {
-    return KINDRED_PHARAOHS[4]; // Tutankhamun
+
+  // 4. Tourist group, accessibility & Visit #2 signals
+  if (packet?.groupChip === "family" || packet?.groupChip === "rehla") {
+    scores.tutankhamun += 5;
+  } else if (packet?.groupChip === "senior") {
+    scores.hatshepsut += 4;
+  } else if (packet?.groupChip === "scholar") {
+    scores.thutmose += 4;
+    scores.hatshepsut += 3;
+  } else if (packet?.groupChip === "couple") {
+    scores.hatshepsut += 2;
+    scores.tutankhamun += 2;
   }
-  return KINDRED_PHARAOHS[1]; // Ramesses II
+  if (packet?.stepFree || packet?.lowSensory) scores.hatshepsut += 3;
+  if (packet?.isVisit2) scores.thutmose += 4;
+
+  // 5. Top matched artifact & walked path tie-breakers
+  if (packet?.topArtifactZoneId === "Z09") scores.khufu += 3;
+  if (packet?.topArtifactZoneId === "Z08" || packet?.topArtifactZoneId === "Z10") scores.tutankhamun += 3;
+  if (packet?.topArtifactZoneId === "Z01" || packet?.topArtifactZoneId === "Z02") scores.ramesses += 3;
+  if (packet?.topArtifactZoneId?.startsWith("CAVE_")) scores.thutmose += 3;
+  if (packet?.topArtifactZoneId === "Z03" || packet?.topArtifactZoneId === "GARDENS") scores.hatshepsut += 2;
+
+  if (archetypeId === "builder_maker") scores.khufu += 2;
+  if (archetypeId === "hidden_explorer") scores.thutmose += 2;
+  if (archetypeId === "step_free_walker" || archetypeId === "low_sensory" || archetypeId === "deep_historian") {
+    scores.hatshepsut += 2;
+  }
+  if (archetypeId === "family_crew" || archetypeId === "rehla_school") scores.tutankhamun += 2;
+  if (archetypeId === "icon_chaser" || archetypeId === "express_sprint") scores.ramesses += 2;
+
+  if (stopIds.includes("Z09")) scores.khufu += 1;
+  if (stopIds.includes("Z08")) scores.tutankhamun += 1;
+  if (stopIds.some((id) => id.startsWith("CAVE_"))) scores.thutmose += 1;
+
+  const ranked = [...KINDRED_PHARAOHS].sort((a, b) => scores[b.id] - scores[a.id]);
+  const chosen = ranked[0];
+
+  if (!packet) return chosen;
+
+  const natObj = NATIONALITY_OPTIONS.find((n) => n.id === packet.nationality);
+  const carObj = CAREER_OPTIONS.find((c) => c.id === packet.career);
+  const hobObj = HOBBY_OPTIONS.find((h) => h.id === packet.hobby);
+
+  const traitsEn: string[] = [];
+  const traitsAr: string[] = [];
+  if (packet.nationality && packet.nationality !== "global" && natObj) {
+    traitsEn.push(`${natObj.en} perspective`);
+    traitsAr.push(`خلفيتك (${natObj.ar})`);
+  }
+  if (packet.career && packet.career !== "none" && carObj) {
+    traitsEn.push(`${carObj.en} background`);
+    traitsAr.push(`مهنتك (${carObj.ar})`);
+  }
+  if (packet.hobby && packet.hobby !== "none" && hobObj) {
+    traitsEn.push(`interest in ${hobObj.en}`);
+    traitsAr.push(`شغفك بـ ${hobObj.ar}`);
+  }
+
+  if (traitsEn.length === 0) return chosen;
+
+  return {
+    ...chosen,
+    connection_en: `Matched to your profile (${traitsEn.join(" · ")}): ${chosen.connection_en}`,
+    connection_ar: `مرتبط بملفك (${traitsAr.join(" · ")}): ${chosen.connection_ar}`,
+  };
 }

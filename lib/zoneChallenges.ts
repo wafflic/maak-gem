@@ -50,7 +50,7 @@ export const ALL_GEM_ZONE_IDS = [
 
 export type GemZoneId = (typeof ALL_GEM_ZONE_IDS)[number];
 
-export const ZONE_CHALLENGES: Record<GemZoneId, ArtifactChallenge> = {
+const ZONE_CHALLENGES: Record<GemZoneId, ArtifactChallenge> = {
   GATE2: {
     zoneId: "GATE2",
     questionEn:

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { allNavNodes } from "../lib/router";
 import { useLang } from "../lib/i18n";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../lib/personalBridges";
 import { getZonePhoto } from "../lib/zonePhotos";
 import { SCENIC_ZONE_META, TODAY_AT_GEM } from "../lib/scenicProfiles";
+import { matchKindredPharaoh } from "../lib/hieroglyphs";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { TransitGuideCard } from "../components/TransitGuideCard";
 
@@ -41,6 +42,7 @@ const GROUP_CHIPS: ReadonlyArray<{ id: string; en: string; ar: string }> = [
   { id: "family", en: "Family", ar: "عائلة" },
   { id: "senior", en: "Senior", ar: "كبار السن" },
   { id: "rehla", en: "Rehla School", ar: "رحلة مدرسية" },
+  { id: "scholar", en: "Scholar", ar: "باحث" },
 ];
 
 const ACCESSIBILITY_CHIPS: ReadonlyArray<{
@@ -123,13 +125,13 @@ export default function TicketAndPathPage() {
   const {
     state,
     plan,
-    continueAsGuest,
+    artifactMatch,
     signOutGoogle,
     confirmTicketBooking,
     clearTicketBooking,
+    setVisitorName,
     setPersonalMirror,
     updateInput,
-    toggleAccessibility,
   } = useBardySession();
 
   const [ticketTierId, setTicketTierId] = useState<TicketTierId>("foreign_adult");
@@ -142,6 +144,44 @@ export default function TicketAndPathPage() {
   const [paying, setPaying] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const [offlinePacked, setOfflinePacked] = useState<"idle" | "packing" | "ready">("idle");
+  const paymentTimerRef = useRef<number | null>(null);
+  const matrixSectionRef = useRef<HTMLElement | null>(null);
+
+  const sessionSyncKey = `${state.authMode}:${state.googleEmail ?? ""}`;
+  const [draftState, setDraftState] = useState<{
+    syncKey: string;
+    name: string;
+    nationality: typeof state.nationality;
+    career: typeof state.career;
+    hobby: typeof state.hobby;
+    groupChip: string;
+    timeBudget: number;
+    isVisit2: boolean;
+    accessibility: typeof state.input.accessibilityFlags;
+  } | null>(null);
+  const [profileSubmitted, setProfileSubmitted] = useState(false);
+
+  const activeDraft =
+    draftState && draftState.syncKey === sessionSyncKey
+      ? draftState
+      : {
+          syncKey: sessionSyncKey,
+          name: state.visitorName,
+          nationality: state.nationality,
+          career: state.career,
+          hobby: state.hobby,
+          groupChip: state.input.groupChip,
+          timeBudget: state.input.timeBudgetMin,
+          isVisit2: state.input.isVisit2,
+          accessibility: state.input.accessibilityFlags,
+        };
+
+  function patchDraft(
+    patch: Partial<Omit<typeof activeDraft, "syncKey">>
+  ) {
+    setDraftState({ ...activeDraft, ...patch, syncKey: sessionSyncKey });
+    setProfileSubmitted(false);
+  }
 
   useEffect(() => {
     if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
@@ -149,31 +189,20 @@ export default function TicketAndPathPage() {
         .then(() => setOfflinePacked("ready"))
         .catch(() => undefined);
     }
+    return () => {
+      if (paymentTimerRef.current !== null) {
+        window.clearTimeout(paymentTimerRef.current);
+      }
+    };
   }, []);
 
   async function handleOfflinePrePack() {
     setOfflinePacked("packing");
     try {
-      if ("caches" in window) {
-        const cache = await caches.open("maak-gem-v16");
-        await cache
-          .addAll([
-            "/",
-            "/journey/",
-            "/scroll/",
-            "/manifest.json",
-            "/images/obelisk.jpg",
-            "/images/ramesses.jpg",
-            "/images/staircase.jpg",
-            "/images/tutankhamun.jpg",
-            "/images/khufu_boat.jpg",
-            "/images/cave_gallery.jpg",
-            "/images/papyrus_texture.jpg",
-          ])
-          .catch(() => undefined);
-      }
       if ("serviceWorker" in navigator) {
-        await navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        await reg.update().catch(() => undefined);
+        await navigator.serviceWorker.ready;
       }
     } catch {
       // Graceful offline/private-mode fallback
@@ -182,17 +211,80 @@ export default function TicketAndPathPage() {
   }
 
   const isGoogleLoggedIn = state.authMode === "google";
-  const isGuest = state.authMode === "guest";
   const totalMin = plan.totalWalkMin + plan.totalDwellMin;
+  const plannedZoneIds = new Set(plan.stops.map((s) => s.zoneId));
+  const topArtifactByZone = new Map<string, (typeof artifactMatch.ranked)[number]>();
+  for (const row of artifactMatch.ranked) {
+    if (!topArtifactByZone.has(row.artifact.zoneId)) {
+      topArtifactByZone.set(row.artifact.zoneId, row);
+    }
+  }
+  const kindred = matchKindredPharaoh(
+    plan.classification.primary.id,
+    plan.stops.map((s) => s.zoneId),
+    {
+      nationality: state.nationality,
+      career: state.career,
+      hobby: state.hobby,
+      groupChip: state.input.groupChip,
+      stepFree: state.input.accessibilityFlags.stepFree,
+      lowSensory: state.input.accessibilityFlags.lowSensory,
+      isVisit2: state.input.isVisit2,
+      topArtifactZoneId: artifactMatch.ranked[0]?.artifact.zoneId,
+    }
+  );
+
+  const hasUnsavedDraft =
+    activeDraft.name !== state.visitorName ||
+    activeDraft.nationality !== state.nationality ||
+    activeDraft.career !== state.career ||
+    activeDraft.hobby !== state.hobby ||
+    activeDraft.groupChip !== state.input.groupChip ||
+    activeDraft.timeBudget !== state.input.timeBudgetMin ||
+    activeDraft.isVisit2 !== state.input.isVisit2 ||
+    activeDraft.accessibility.stepFree !== state.input.accessibilityFlags.stepFree ||
+    activeDraft.accessibility.lowSensory !== state.input.accessibilityFlags.lowSensory ||
+    activeDraft.accessibility.tactileAudio !== state.input.accessibilityFlags.tactileAudio ||
+    activeDraft.accessibility.visualCaptions !== state.input.accessibilityFlags.visualCaptions;
+
+  function handleSubmitProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setVisitorName(activeDraft.name);
+    setPersonalMirror({
+      nationality: activeDraft.nationality,
+      career: activeDraft.career,
+      hobby: activeDraft.hobby,
+    });
+    updateInput({
+      groupChip: activeDraft.groupChip,
+      isAdult18Plus: activeDraft.groupChip !== "rehla",
+      timeBudgetMin: activeDraft.timeBudget,
+      isVisit2: activeDraft.isVisit2,
+      accessibilityFlags: activeDraft.accessibility,
+    });
+    setDraftState(null);
+    setProfileSubmitted(true);
+    matrixSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const selectedTier = TICKET_TIERS.find((x) => x.id === ticketTierId) ?? TICKET_TIERS[0];
   const scrollAddonEgp = includePrintedScroll ? 220 : 0;
   const totalEgp = selectedTier.priceEgp * quantity + scrollAddonEgp;
   const booked = state.bookedTicket;
 
+  function handleCancelCheckout() {
+    if (paymentTimerRef.current !== null) {
+      window.clearTimeout(paymentTimerRef.current);
+      paymentTimerRef.current = null;
+    }
+    setPaying(false);
+    setCheckoutOpen(false);
+  }
+
   function handleConfirmPayment() {
     setPaying(true);
-    window.setTimeout(() => {
+    paymentTimerRef.current = window.setTimeout(() => {
+      paymentTimerRef.current = null;
       confirmTicketBooking({
         tier: selectedTier.id,
         tierLabelEn: selectedTier.en,
@@ -500,7 +592,7 @@ export default function TicketAndPathPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setCheckoutOpen(false)}
+                      onClick={handleCancelCheckout}
                       className="min-h-[48px] px-5 rounded-full bg-white text-stone border border-black/12 text-xs font-semibold cursor-pointer"
                     >
                       {t("Cancel", "إلغاء")}
@@ -511,240 +603,235 @@ export default function TicketAndPathPage() {
             </div>
           )}
 
-          {/* C. Google Login OR Guest Optional Questions (Questions ONLY show if NOT logged in with Google!) */}
-          {!isGoogleLoggedIn ? (
-            <div className="space-y-4">
+          {/* C. Tourist Demographic & Interest Customization (Always Accessible + 1-Tap Google Profiles) */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-editorial text-xl font-bold text-obsidian">
-                  {t("Personalize Your Journey in One Tap", "خصّص رحلتك بلمسة واحدة")}
+                  {t("Tailor Your Visit by Culture, Career & Interests", "خصّص زيارتك حسب الثقافة والمهنة والاهتمامات")}
                 </h2>
                 <p className="text-xs sm:text-sm text-stone mt-0.5">
                   {t(
-                    "Log in with Google to skip all questions—or continue as a guest with optional quick picks.",
-                    "سجّل الدخول بجوجل لتخطي كل الأسئلة—أو تابع كضيف مع اختيارات اختيارية سريعة."
+                    "Every change updates the Artifact Relation Matrix and builds a custom suggested path below.",
+                    "كل اختيار يُحدّث مصفوفة ارتباط الآثار ويبني مساراً مقترحاً مخصصاً لك بالأسفل."
                   )}
                 </p>
               </div>
-
-              <div className="flex flex-wrap items-start gap-3">
+              {!isGoogleLoggedIn ? (
                 <GoogleSignInButton />
-
-                {!isGuest && (
-                  <button
-                    type="button"
-                    onClick={continueAsGuest}
-                    className="min-h-[48px] px-5 rounded-full bg-alabaster text-obsidian border border-black/12 hover:border-obsidian text-xs sm:text-sm font-medium cursor-pointer transition-colors"
-                  >
-                    {t(
-                      "Continue Without Google (Optional Questions)",
-                      "المتابعة بدون جوجل (اختياري)"
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {/* Optional Questions ONLY Shown If Guest (Not Logged In With Google) */}
-              {isGuest && (
-                <div className="rounded-2xl bg-alabaster/80 border border-black/8 p-5 space-y-5">
-                  <p className="text-xs font-semibold text-obsidian">
-                    {t(
-                      "Optional Quick Personalization (Skip any or all — your path is already ready below)",
-                      "تخصيص اختياري سريع (يمكنك تخطي أي سؤال — مسارك جاهز بالأسفل)"
-                    )}
-                  </p>
-
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    <label className="space-y-1.5 block text-xs">
-                      <span className="font-semibold text-stone">
-                        {t("Nationality (Optional)", "الجنسية (اختياري)")}
-                      </span>
-                      <select
-                        value={state.nationality}
-                        onChange={(e) =>
-                          setPersonalMirror({
-                            nationality: e.target.value as typeof state.nationality,
-                          })
-                        }
-                        className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
-                      >
-                        {NATIONALITY_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {t(opt.en, opt.ar)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="space-y-1.5 block text-xs">
-                      <span className="font-semibold text-stone">
-                        {t("Career / Field (Optional)", "المهنة (اختياري)")}
-                      </span>
-                      <select
-                        value={state.career}
-                        onChange={(e) =>
-                          setPersonalMirror({ career: e.target.value as typeof state.career })
-                        }
-                        className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
-                      >
-                        {CAREER_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {t(opt.en, opt.ar)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="space-y-1.5 block text-xs">
-                      <span className="font-semibold text-stone">
-                        {t("Hobby (Optional)", "الهواية (اختياري)")}
-                      </span>
-                      <select
-                        value={state.hobby}
-                        onChange={(e) =>
-                          setPersonalMirror({ hobby: e.target.value as typeof state.hobby })
-                        }
-                        className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
-                      >
-                        {HOBBY_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {t(opt.en, opt.ar)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="space-y-3 pt-2 border-t border-black/6">
-                    {/* Group Composition + Visit #2 */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-stone me-1">
-                          {t("Group:", "المجموعة:")}
-                        </span>
-                        {GROUP_CHIPS.map((chip) => {
-                          const active = state.input.groupChip === chip.id;
-                          return (
-                            <button
-                              key={chip.id}
-                              type="button"
-                              onClick={() =>
-                                updateInput({
-                                  groupChip: chip.id,
-                                  isAdult18Plus: chip.id !== "rehla",
-                                })
-                              }
-                              aria-pressed={active}
-                              className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
-                                active
-                                  ? "bg-obsidian text-white border-obsidian"
-                                  : "bg-white text-obsidian border-black/12 hover:border-obsidian"
-                              }`}
-                            >
-                              {t(chip.en, chip.ar)}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateInput({ isVisit2: !state.input.isVisit2 })
-                        }
-                        aria-pressed={state.input.isVisit2}
-                        className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
-                          state.input.isVisit2
-                            ? "bg-gold-text text-white border-gold-text"
-                            : "bg-white text-obsidian border-black/12 hover:border-obsidian"
-                        }`}
-                      >
-                        {state.input.isVisit2
-                          ? t("✓ Visit #2 (Hidden Halls)", "✓ الزيارة الثانية (قاعات جديدة)")
-                          : t("Visit #2?", "الزيارة الثانية؟")}
-                      </button>
-                    </div>
-
-                    {/* Time Slider + 4 Accessibility Quick Chips */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 flex-1 min-w-[180px]">
-                        <span className="text-xs font-semibold text-stone whitespace-nowrap tabular-nums">
-                          {t("Time:", "الوقت:")} {state.input.timeBudgetMin}m
-                        </span>
-                        <input
-                          type="range"
-                          min={60}
-                          max={240}
-                          step={30}
-                          value={state.input.timeBudgetMin}
-                          onChange={(e) => updateInput({ timeBudgetMin: Number(e.target.value) })}
-                          className="w-full accent-obsidian cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {ACCESSIBILITY_CHIPS.map((chip) => {
-                          const active = state.input.accessibilityFlags[chip.key];
-                          return (
-                            <button
-                              key={chip.key}
-                              type="button"
-                              onClick={() => toggleAccessibility(chip.key)}
-                              aria-pressed={active}
-                              className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
-                                active
-                                  ? "bg-teal text-white border-teal"
-                                  : "bg-white text-obsidian border-black/12 hover:border-obsidian"
-                              }`}
-                            >
-                              {active ? "✓ " : "+ "}
-                              {t(chip.en, chip.ar)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={signOutGoogle}
+                  className="min-h-[38px] px-3.5 rounded-full text-xs font-medium bg-white border border-black/12 text-stone hover:text-obsidian cursor-pointer"
+                >
+                  {t(`Signed in as ${state.visitorName} · Switch`, `مسجّل باسم ${state.visitorName} · تغيير`)}
+                </button>
               )}
             </div>
-          ) : (
-            /* Signed in with Google — Zero Questions Needed! */
-            <div className="rounded-2xl bg-teal/8 border border-teal/25 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                {state.googlePicture && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={state.googlePicture}
-                    alt={state.visitorName}
-                    className="w-10 h-10 rounded-full border border-teal/30 object-cover"
+
+            <form
+              onSubmit={handleSubmitProfile}
+              className="rounded-2xl bg-alabaster/80 border border-black/8 p-5 space-y-5"
+            >
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <label className="space-y-1.5 block text-xs">
+                  <span className="font-semibold text-stone">
+                    {t("Your Name", "اسمك")}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={14}
+                    value={activeDraft.name}
+                    onChange={(e) => patchDraft({ name: e.target.value })}
+                    placeholder="SARAH"
+                    className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian font-medium"
                   />
-                )}
-                <div className="space-y-0.5">
-                  <p className="text-sm font-semibold text-obsidian">
-                    {t(`Signed in as ${state.visitorName}`, `تم تسجيل الدخول باسم ${state.visitorName}`)}{" "}
-                    <span className="text-xs font-normal text-stone">
-                      ({state.googleEmail ?? t("RAM-only session", "جلسة مؤقتة بدون تخزين")})
+                </label>
+
+                <label className="space-y-1.5 block text-xs">
+                  <span className="font-semibold text-stone">
+                    {t("Culture / Nationality", "الثقافة / الجنسية")}
+                  </span>
+                  <select
+                    value={activeDraft.nationality}
+                    onChange={(e) =>
+                      patchDraft({
+                        nationality: e.target.value as typeof state.nationality,
+                      })
+                    }
+                    className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
+                  >
+                    {NATIONALITY_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {t(opt.en, opt.ar)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1.5 block text-xs">
+                  <span className="font-semibold text-stone">
+                    {t("Career / Field", "المهنة / التخصص")}
+                  </span>
+                  <select
+                    value={activeDraft.career}
+                    onChange={(e) =>
+                      patchDraft({ career: e.target.value as typeof state.career })
+                    }
+                    className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
+                  >
+                    {CAREER_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {t(opt.en, opt.ar)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1.5 block text-xs">
+                  <span className="font-semibold text-stone">
+                    {t("Interest / Hobby", "الاهتمام / الهواية")}
+                  </span>
+                  <select
+                    value={activeDraft.hobby}
+                    onChange={(e) =>
+                      patchDraft({ hobby: e.target.value as typeof state.hobby })
+                    }
+                    className="w-full min-h-[42px] rounded-xl border border-black/12 bg-white px-3 text-sm text-obsidian"
+                  >
+                    {HOBBY_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {t(opt.en, opt.ar)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-black/6">
+                {/* Tourist Type / Group + Visit #2 */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-stone me-1">
+                      {t("Tourist Type:", "نوع الزيارة:")}
                     </span>
-                  </p>
-                  <p className="text-xs text-teal">
-                    {state.googleSyncDiscardedNote
-                      ? state.googleSyncDiscardedNote
-                      : t(
-                          "Zero questions needed—your path & personal BARDY cartouche are ready below (RAM-only · PDPL safe).",
-                          "لا حاجة لأي أسئلة—مسارك وبرديتك الشخصية جاهزة بالأسفل (معالجة مؤقتة بدون تخزين على الخادم)."
-                        )}
-                  </p>
+                    {GROUP_CHIPS.map((chip) => {
+                      const active = activeDraft.groupChip === chip.id;
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => patchDraft({ groupChip: chip.id })}
+                          aria-pressed={active}
+                          className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                            active
+                              ? "bg-obsidian text-white border-obsidian"
+                              : "bg-white text-obsidian border-black/12 hover:border-obsidian"
+                          }`}
+                        >
+                          {t(chip.en, chip.ar)}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => patchDraft({ isVisit2: !activeDraft.isVisit2 })}
+                    aria-pressed={activeDraft.isVisit2}
+                    className={`min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                      activeDraft.isVisit2
+                        ? "bg-gold-text text-white border-gold-text"
+                        : "bg-white text-obsidian border-black/12 hover:border-obsidian"
+                    }`}
+                  >
+                    {activeDraft.isVisit2
+                      ? t("✓ Visit #2 (Hidden Halls)", "✓ الزيارة الثانية (قاعات جديدة)")
+                      : t("Visit #2?", "الزيارة الثانية؟")}
+                  </button>
+                </div>
+
+                {/* Time Slider + 4 Accessibility Quick Chips */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1 min-w-[180px]">
+                    <span className="text-xs font-semibold text-stone whitespace-nowrap tabular-nums">
+                      {t("Time:", "الوقت:")} {activeDraft.timeBudget}m
+                    </span>
+                    <input
+                      type="range"
+                      min={60}
+                      max={240}
+                      step={30}
+                      value={activeDraft.timeBudget}
+                      onChange={(e) =>
+                        patchDraft({ timeBudget: Number(e.target.value) })
+                      }
+                      className="w-full accent-obsidian cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {ACCESSIBILITY_CHIPS.map((chip) => {
+                      const active = activeDraft.accessibility[chip.key];
+                      return (
+                        <button
+                          key={chip.key}
+                          type="button"
+                          onClick={() =>
+                            patchDraft({
+                              accessibility: {
+                                ...activeDraft.accessibility,
+                                [chip.key]: !activeDraft.accessibility[chip.key],
+                              },
+                            })
+                          }
+                          aria-pressed={active}
+                          className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                            active
+                              ? "bg-teal text-white border-teal"
+                              : "bg-white text-obsidian border-black/12 hover:border-obsidian"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {t(chip.en, chip.ar)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={signOutGoogle}
-                className="min-h-[38px] px-3.5 rounded-full text-xs font-medium bg-white border border-black/12 text-stone hover:text-obsidian cursor-pointer"
-              >
-                {t("Switch Account", "تغيير الحساب")}
-              </button>
-            </div>
-          )}
+
+              {/* Explicit Submit Action for Tourist Questions */}
+              <div className="pt-3 border-t border-black/8 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="submit"
+                  className="min-h-[46px] px-6 rounded-full bg-obsidian text-white hover:bg-teal font-semibold text-sm cursor-pointer transition-colors shadow-sm"
+                >
+                  {t("Submit Answers & Build My Path", "إرسال الإجابات وبناء مساري المقترح")}
+                </button>
+                {profileSubmitted && !hasUnsavedDraft ? (
+                  <p className="text-xs font-medium text-teal">
+                    ✓ {t(
+                      `Updated for ${state.visitorName} · Attached Royal Match: ${kindred.displayName_en}`,
+                      `تم التحديث لـ ${state.visitorName} · الملك المرتبط بملفك: ${kindred.displayName_ar}`
+                    )}
+                  </p>
+                ) : hasUnsavedDraft ? (
+                  <p className="text-xs text-gold-text font-medium">
+                    {t("Click Submit to apply your selections.", "اضغط إرسال لتطبيق اختياراتك.")}
+                  </p>
+                ) : (
+                  <p className="text-xs text-stone">
+                    {t(
+                      `Attached Royal Match: ${kindred.displayName_en} (${kindred.dynasty_en})`,
+                      `الملك المرتبط بملفك: ${kindred.displayName_ar} (${kindred.dynasty_ar})`
+                    )}
+                  </p>
+                )}
+              </div>
+            </form>
+          </div>
 
           {/* Direct Walk CTA if not yet booked (so guests who already bought a ticket can jump right in) */}
           {!booked && (
@@ -866,12 +953,102 @@ export default function TicketAndPathPage() {
       {/* 1.5. Getting to GEM Gate 2: Uber Fare Estimator + Cairo Metro Alternative */}
       <TransitGuideCard direction="to_gem" />
 
+      {/* 1.75. LIVE ARTIFACT × TOURIST RELATION MATRIX */}
+      <section
+        ref={matrixSectionRef}
+        id="artifact-matrix-section"
+        className="gallery-sheet rounded-2xl p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="font-editorial text-xl sm:text-2xl font-bold text-obsidian">
+              {t("Artifact × Tourist Relation Matrix", "مصفوفة ارتباط الآثار بملفك الشخصي")}
+            </h2>
+            <p className="text-xs sm:text-sm text-stone mt-0.5">
+              {t(
+                "How each GEM artifact scores against your culture, career, hobby, and tourist profile to generate your suggested path.",
+                "كيف يرتبط كل أثر بثقافتك ومهنتك وهوايتك ونوع زيارتك لبناء مسارك المقترح."
+              )}
+            </p>
+          </div>
+          <span className="font-mono text-xs text-teal font-semibold tabular-nums">
+            {t("Top 6 of 24 artifacts", "أعلى 6 من 24 أثراً")}
+          </span>
+        </div>
+
+        <div className="rounded-xl bg-alabaster/80 border border-black/8 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span className="font-semibold text-obsidian">
+              {t("Royal Match:", "الملك المرتبط بملفك:")}{" "}
+              {t(kindred.displayName_en, kindred.displayName_ar)}
+            </span>{" "}
+            <span className="text-stone">
+              ({t(kindred.dynasty_en, kindred.dynasty_ar)})
+            </span>
+            <p className="text-stone mt-0.5 leading-relaxed">
+              {t(kindred.connection_en, kindred.connection_ar)}
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-start border-collapse text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-black/10 text-stone">
+                <th className="py-2 pe-3 font-semibold text-start">{t("Artifact & Hall", "الأثر والقاعة")}</th>
+                <th className="py-2 px-2 font-semibold text-end">{t("Culture", "الثقافة")}</th>
+                <th className="py-2 px-2 font-semibold text-end">{t("Career", "المهنة")}</th>
+                <th className="py-2 px-2 font-semibold text-end">{t("Hobby", "الهواية")}</th>
+                <th className="py-2 px-2 font-semibold text-end">{t("Group", "الزيارة")}</th>
+                <th className="py-2 ps-2 font-semibold text-end">{t("Path", "المسار")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/6">
+              {artifactMatch.ranked.slice(0, 6).map((row) => {
+                const inPath = plannedZoneIds.has(row.artifact.zoneId);
+                return (
+                  <tr key={row.artifact.id} className="hover:bg-alabaster/70">
+                    <td className="py-2.5 pe-3">
+                      <p className="font-semibold text-obsidian leading-tight">
+                        {t(row.artifact.name_en, row.artifact.name_ar)}
+                      </p>
+                      <p className="text-[11px] text-stone font-mono">{row.artifact.zoneId}</p>
+                    </td>
+                    <td className="py-2.5 px-2 text-end font-mono text-obsidian">
+                      {row.relations.culturePct}%
+                    </td>
+                    <td className="py-2.5 px-2 text-end font-mono text-obsidian">
+                      {row.relations.careerPct}%
+                    </td>
+                    <td className="py-2.5 px-2 text-end font-mono text-obsidian">
+                      {row.relations.hobbyPct}%
+                    </td>
+                    <td className="py-2.5 px-2 text-end font-mono text-obsidian">
+                      {row.relations.demographicPct}%
+                    </td>
+                    <td className="py-2.5 ps-2 text-end">
+                      {inPath ? (
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-teal/12 text-teal font-semibold text-[11px]">
+                          {t("In Path", "في المسار")}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-stone">{t("Optional", "اختياري")}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* 2. SEE YOUR FULL PATH BEFORE YOU ARRIVE (Clean Visual Photo Preview!) */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-obsidian">
-              {t("Your Path Inside GEM", "مسارك داخل المتحف المصري الكبير")}
+              {t("Your Suggested Path Inside GEM", "مسارك المقترح داخل المتحف المصري الكبير")}
             </h2>
             <p className="text-sm text-stone mt-1 tabular-nums">
               {plan.stops.length} {t("stops", "محطات")} · {totalMin} {t("min total", "دقيقة")} ·{" "}
@@ -892,6 +1069,7 @@ export default function TicketAndPathPage() {
             const node = nodeMap.get(stop.zoneId);
             const meta = SCENIC_ZONE_META[stop.zoneId];
             const photo = getZonePhoto(stop.zoneId);
+            const matchedArt = topArtifactByZone.get(stop.zoneId);
             return (
               <Link
                 key={stop.zoneId}
@@ -912,10 +1090,15 @@ export default function TicketAndPathPage() {
                     {stop.dwellMin}m
                   </span>
                 </div>
-                <div className="p-4 space-y-1">
+                <div className="p-4 space-y-1.5">
                   <h3 className="font-editorial font-bold text-base text-obsidian">
                     {node ? t(node.label_en, node.label_ar) : stop.zoneId}
                   </h3>
+                  {matchedArt && (
+                    <p className="text-[11px] font-medium text-teal line-clamp-1">
+                      {t("Matched:", "مطابق:")} {t(matchedArt.artifact.name_en, matchedArt.artifact.name_ar)}
+                    </p>
+                  )}
                   <p className="text-xs text-stone line-clamp-2">
                     {meta ? t(meta.sceneryNote_en, meta.sceneryNote_ar) : ""}
                   </p>
