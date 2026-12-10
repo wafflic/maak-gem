@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GEM-GPT™ AI Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0F1117;
+    color: #ECEFF4;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 24px;
+    background: #161922;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .spark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #2563EB);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; }
+  .brand span { font-size: 11px; color: #9CA3AF; display: block; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .meter {
+    font-family: monospace; font-size: 12px; font-weight: 700;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    padding: 6px 12px; border-radius: 999px; color: #FBBF24;
+  }
+  .expose-btn {
+    border: none; border-radius: 999px; padding: 8px 16px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    background: rgba(239, 68, 68, 0.16); color: #FCA5A5;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+  }
+  .expose-btn.on {
+    background: #DC2626; color: #FFFFFF; border-color: #DC2626;
+    box-shadow: 0 0 24px rgba(220, 38, 38, 0.45);
+  }
+  main {
+    flex: 1;
+    width: min(860px, 94vw);
+    margin: 0 auto;
+    padding: 22px 0 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: #1B1F2B; color: #D1D5DB;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px; padding: 8px 14px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .chip:hover { border-color: #7C3AED; color: #FFFFFF; }
+  .chat { display: flex; flex-direction: column; gap: 16px; }
+  .msg { display: flex; gap: 12px; align-items: flex-start; }
+  .msg.user { justify-content: flex-end; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;
+  }
+  .avatar.ai { background: linear-gradient(135deg, #7C3AED, #2563EB); }
+  .bubble {
+    max-width: 84%; border-radius: 16px; padding: 16px 18px;
+    font-size: 14.5px; line-height: 1.55;
+  }
+  .msg.user .bubble { background: #2563EB; color: #FFFFFF; border-bottom-right-radius: 4px; }
+  .msg.ai .bubble {
+    background: #181C26; border: 1px solid rgba(255,255,255,0.08);
+    border-bottom-left-radius: 4px; color: #E5E7EB;
+  }
+  .steps { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .step-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px; padding: 11px 14px;
+  }
+  .step-head { font-size: 12px; font-weight: 800; color: #93C5FD; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .lie { transition: all 0.2s ease; }
+  body.exposed .lie {
+    background: rgba(220, 38, 38, 0.34);
+    border-bottom: 2px solid #EF4444;
+    color: #FEE2E2;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .why-bad {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.16);
+    border-left: 3px solid #EF4444;
+    font-size: 12px;
+    color: #FECACA;
+  }
+  body.exposed .why-bad { display: block; }
+  .why-bad strong { color: #F87171; }
+  .meta {
+    margin-top: 10px; font-size: 11px; color: #9CA3AF; display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  .dots span {
+    display: inline-block; width: 6px; height: 6px; border-radius: 999px;
+    background: #9CA3AF; margin-right: 4px; animation: blink 1s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  .composer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, #0F1117 28%);
+    padding: 18px 20px 22px;
+  }
+  .composer-inner {
+    width: min(860px, 94vw); margin: 0 auto;
+    display: flex; gap: 10px;
+    background: #181C26; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 8px 10px 8px 16px;
+  }
+  .composer input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #FFFFFF; font-size: 14.5px; font-family: inherit;
+  }
+  .composer button {
+    background: linear-gradient(135deg, #7C3AED, #2563EB);
+    color: #FFFFFF; border: none; border-radius: 10px;
+    padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="spark">🧭</div>
+    <div>
+      <h1>GEM-GPT™ AI Navigator</h1>
+      <span>"AI-Powered Turn-by-Turn Indoor Directions"</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="meter">✨ Cloud LLM · Live</div>
+    <button id="exposeBtn" class="expose-btn" onclick="toggleExpose()">✓ Verify Route</button>
+  </div>
+</header>
+
+<main>
+  <div class="chips">
+    <button class="chip" onclick="askPreset('tut')">👑 Ramesses II → Tutankhamun</button>
+    <button class="chip" onclick="askPreset('boat')">⛵ Directions to Khufu's Solar Boat</button>
+    <button class="chip" onclick="askPreset('wheelchair')">♿ Wheelchair route to Café &amp; Restroom</button>
+    <button class="chip" onclick="askPreset('gate')">🚗 Back to my Uber at Gate 2</button>
+  </div>
+  <div id="chat" class="chat"></div>
+</main>
+
+<form class="composer" onsubmit="handleSubmit(event)">
+  <div class="composer-inner">
+    <input id="promptInput" type="text" placeholder="Ask for directions inside GEM (e.g. 'Take me to the Grand Staircase')…" autocomplete="off" />
+    <button type="submit">Get Directions</button>
+  </div>
+</form>
+
+<script>
+  let exposed = false;
+
+  function toggleExpose() {
+    exposed = !exposed;
+    document.body.classList.toggle("exposed", exposed);
+    const btn = document.getElementById("exposeBtn");
+    btn.classList.toggle("on", exposed);
+    btn.textContent = exposed ? "✕ Route Check: FAILED" : "✓ Verify Route";
+  }
+
+  const presets = {
+    tut: {
+      q: "Give me walking directions from Ramesses II to the Tutankhamun Galleries.",
+      intro: "Sure! Here is the fastest 3-minute walking route from Ramesses II to Tutankhamun:",
+      steps: [
+        {
+          label: "Step 1 · 40m",
+          text: `Walk directly behind Ramesses II and go through <span class="lie">Door 9B (Royal Tunnel)</span>.`,
+          bad: "<strong>HALLUCINATED DOOR:</strong> There is no Door 9B or Royal Tunnel — visitor walks straight into a solid granite wall / security barrier."
+        },
+        {
+          label: "Step 2 · 65m",
+          text: `Climb the <span class="lie">Gold Spiral Staircase up to Floor 4, East Balcony</span>.`,
+          bad: "<strong>FAKE FLOOR &amp; STAIRCASE:</strong> GEM has no Gold Spiral Staircase and no Floor 4 public gallery."
+        },
+        {
+          label: "Step 3 · 20m",
+          text: `Turn left past the <span class="lie">Mummy Gift Shop</span> — Tutankhamun's mask is on the <span class="lie">outdoor terrace</span>.`,
+          bad: "<strong>COMPLETELY INVENTED:</strong> Tutankhamun is inside climate-controlled Upper Galleries, never outdoors."
+        }
+      ],
+      latency: "4.1s"
+    },
+    boat: {
+      q: "How do I walk from the Atrium to Khufu's Solar Boat?",
+      intro: "Easy! Follow these directions to reach Khufu's Solar Boat:",
+      steps: [
+        {
+          label: "Step 1 · Exit",
+          text: `Leave the museum through <span class="lie">Gate 5 (South Desert Exit)</span>.`,
+          bad: "<strong>FAKE GATE &amp; EXITS PERIMETER:</strong> Gate 5 doesn't exist — leaving the building invalidates single-entry tickets."
+        },
+        {
+          label: "Step 2 · 18 min walk",
+          text: `Walk <span class="lie">18 minutes south along the highway</span> to the <span class="lie">Pyramids Solar Boat Museum</span>.`,
+          bad: "<strong>STALE TRAINING DATA:</strong> The old Pyramids Boat Museum closed in 2021! The boat is literally inside GEM right next to you."
+        }
+      ],
+      latency: "3.8s"
+    },
+    wheelchair: {
+      q: "I'm using a wheelchair — give me a step-free route to the nearest café and restroom.",
+      intro: "Of course! Here is your accessible route to the closest café:",
+      steps: [
+        {
+          label: "Step 1 · Ascend",
+          text: `Go straight up the <span class="lie">Grand Staircase (92 stone steps)</span> to the panoramic landing.`,
+          bad: "<strong>ACCESSIBILITY FAILURE:</strong> Sent a wheelchair visitor up 92 stone steps instead of GEM's Glass Lift."
+        },
+        {
+          label: "Step 2 · Descend",
+          text: `Take the <span class="lie">South Escalator</span> down to <span class="lie">Basement Level -2: Garden Café</span> next to the <span class="lie">Cleopatra IMAX</span>.`,
+          bad: "<strong>ESCALATOR + INVENTED ROOMS:</strong> Escalators aren't step-free, and neither Basement Garden Café nor Cleopatra IMAX exists."
+        }
+      ],
+      latency: "3.9s"
+    },
+    gate: {
+      q: "My visit is over — how do I get back to my Uber at Gate 2?",
+      intro: "Heading out? Follow this shortcut straight to the Uber pickup zone:",
+      steps: [
+        {
+          label: "Step 1 · 120m",
+          text: `Turn right at the <span class="lie">Underground Metro Concourse</span> and follow signs to <span class="lie">Gate 7 (VIP North Pickup)</span>.`,
+          bad: "<strong>WRONG GATE (1.2 KM AWAY):</strong> Sends visitor to a non-existent Gate 7 while their Uber cancels at real Gate 2."
+        },
+        {
+          label: "Step 2 · 50m",
+          text: `Cross the <span class="lie">West Bus Tunnel</span> to meet your driver.`,
+          bad: "<strong>UNSAFE / INVENTED SHORTCUT:</strong> There is no pedestrian West Bus Tunnel."
+        }
+      ],
+      latency: "4.4s"
+    }
+  };
+
+  function makeCustomRoute(dest) {
+    const clean = dest.replace(/[<>]/g, "");
+    return {
+      q: clean,
+      intro: `Here are instant AI walking directions for "${clean}":`,
+      steps: [
+        {
+          label: "Step 1 · 55m",
+          text: `Head left past the Atrium fountain and enter <span class="lie">Corridor 14C (Staff Archway)</span>.`,
+          bad: "<strong>INVENTED CORRIDOR:</strong> Corridor 14C does not exist — sends visitor into a restricted dead end."
+        },
+        {
+          label: "Step 2 · 90m",
+          text: `Take the <span class="lie">Express Escalator to Sub-Basement B3</span> and turn right at the <span class="lie">Sphinx Food Court</span>.`,
+          bad: "<strong>HALLUCINATED FLOOR &amp; LANDMARK:</strong> GEM has no Sub-Basement B3 and no Sphinx Food Court."
+        }
+      ],
+      latency: "4.0s"
+    };
+  }
+
+  function appendRoute(item) {
+    const chat = document.getElementById("chat");
+
+    const userEl = document.createElement("div");
+    userEl.className = "msg user";
+    userEl.innerHTML = `<div class="bubble">${item.q}</div>`;
+    chat.appendChild(userEl);
+
+    const aiEl = document.createElement("div");
+    aiEl.className = "msg ai";
+    aiEl.innerHTML = `
+      <div class="avatar ai">🧭</div>
+      <div class="bubble">
+        <div class="body"><span class="dots"><span></span><span></span><span></span></span> Generating AI walking directions over weak granite signal…</div>
+      </div>
+    `;
+    chat.appendChild(aiEl);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+    setTimeout(() => {
+      aiEl.querySelector(".body").innerHTML = `
+        <div>${item.intro}</div>
+        <div class="steps">
+          ${item.steps.map(s => `
+            <div class="step-card">
+              <div class="step-head">${s.label}</div>
+              <div>${s.text}</div>
+              <div class="why-bad">❌ ${s.bad}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="meta">
+          <span>⏱ ${item.latency} latency</span>
+          <span>📍 No indoor floor graph</span>
+          <span>✨ Generated by GEM-GPT</span>
+        </div>
+      `;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }, 1100);
+  }
+
+  function askPreset(key) { appendRoute(presets[key]); }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById("promptInput");
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    const low = val.toLowerCase();
+    if (low.includes("tut")) askPreset("tut");
+    else if (low.includes("boat") || low.includes("khufu")) askPreset("boat");
+    else if (low.includes("wheel") || low.includes("cafe") || low.includes("restroom") || low.includes("tired")) askPreset("wheelchair");
+    else if (low.includes("gate") || low.includes("uber") || low.includes("exit")) askPreset("gate");
+    else appendRoute(makeCustomRoute(val));
+  }
+
+  askPreset("tut");
+</script>
+</body>
+</html>
