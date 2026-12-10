@@ -233,7 +233,7 @@ export function LiveMathDrawer({
               value={dailySurge}
               onChange={(e) => setDailySurge(Number(e.target.value))}
               className="w-full accent-gold-bright cursor-pointer"
-              aria-label="Simulated daily visitors"
+              aria-label={t("Simulated daily visitors", "عدد الزوار اليومي (محاكاة)")}
             />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 tabular-nums">
               <div className="rounded-xl bg-white/6 p-3">

@@ -653,7 +653,7 @@ export function GlowingBardyPapyrus({
                     preserveAspectRatio="none"
                     className="absolute inset-0 w-full h-full pointer-events-none"
                     style={{ mixBlendMode: "multiply", filter: "url(#papyrus-brush)" }}
-                    aria-label="Hand-painted Nile trail connecting visited GEM halls"
+                    aria-label={t("Hand-painted Nile trail connecting visited GEM halls", "مسار النيل المرسوم يدوياً بين القاعات التي زرتها")}
                   >
                     <path
                       d={`M 234 6 C 280 ${mapHeight * 0.22}, 158 ${mapHeight * 0.36}, 212 ${mapHeight * 0.56} C 266 ${mapHeight * 0.74}, 172 ${mapHeight * 0.88}, 228 ${mapHeight - 6}`}

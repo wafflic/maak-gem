@@ -1,5 +1,5 @@
 /**
- * Ma'ak GEM — 5-Stage Zero-AI 24D Visitor-to-Artifact Matching Engine
+ * SESH (𓏞) — 5-Stage Zero-AI 24D Visitor-to-Artifact Matching Engine
  *
  * Stage A: Hard Feasibility Filter (stepFree lift barrier, lowSensory crowd cap, Visit #2 unseen)
  * Stage B: IDF-Weighted Precision Cosine Similarity (boosts rare personal craft/culture parallels)

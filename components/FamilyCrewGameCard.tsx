@@ -363,7 +363,7 @@ export function FamilyCrewGameCard({
               />
               <span>{m.name}</span>
               <span className="text-[10px] opacity-80">
-                {m.selfieZoneId ? "✓ 📸" : `· ${k.name_en.replace(/^(King|Queen)\s+/i, "")}`}
+                {m.selfieZoneId ? "✓ 📸" : `· ${t(k.name_en.replace(/^(King|Queen)\s+/i, ""), k.name_ar.replace(/^(الملك|الملكة)\s+/, ""))}`}
               </span>
             </button>
           );

@@ -72,6 +72,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Note: the brief mentioned `data/faqs.json`, but that file doesn't exist. The FAQs are in `data/gem/faqs_and_quizzes.json` and weren't changed.
 
 ## Task 8: Honest built-vs-conceptual brief and business case for jury Q&A
+- Commit: `eda5e2d`
 - Requirement: Section 7 ("what has been built versus what is conceptual") and Section 8 (Business & Operational Case).
 - Files: `components/JudgeBrief.tsx` (new native `<dialog>`: keyboard accessible, Esc closes, 44 px close button), `components/AppShell.tsx` (a quiet "Judge & Architecture Brief" link in the footer, so the visitor's main screens stay uncluttered).
 - Content has three honest tiers:
@@ -81,3 +82,15 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Business case: the price list is taken from the `/scroll` code. The revenue figures come live from the existing `simulateSurgeImpact(20000)` and are labelled as pilot hypotheses. A scalability note says new halls and events are data, not code.
 - LiveMathDrawer was not changed; it wasn't needed.
 - Verified in headless Chromium at 390 px: the dialog opens and scrolls, Esc closes it, 0 errors.
+
+## Task 9: EN/AR bilingual, RTL and 375 px sweep
+- Requirement: Accessibility & Inclusivity, and UX.
+- Audit: grepped for "Ma'ak" and for physical direction classes (`ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`/`text-right`). There are none; the code already uses logical `ms-`/`me-`/`start`. Then a headless Chromium pass at 375 px over all 5 routes in EN and AR measured horizontal overflow and listed visible Latin-only text in Arabic mode.
+- Fixes:
+  - `app/page.tsx`: the matrix showed raw zone ids like "GARDENS"; it now shows the bilingual hall name.
+  - `components/FamilyCrewGameCard.tsx`: the crew king name was English-only.
+  - 3 English-only `aria-label`s now use `t()`, in `app/map/page.tsx`, `components/GlowingBardyPapyrus.tsx` and `components/LiveMathDrawer.tsx`.
+  - "Ma'ak GEM" file headers renamed to SESH in 3 lib files.
+  - `lib/i18n.tsx`: **the language choice now persists** in localStorage (`sesh-lang`). Arabic visitors no longer drop back to English on reload or when opening a deep link.
+- Result: 0 px horizontal overflow on all 5 routes in EN and AR. The only Latin text left in Arabic mode is visitor names (SARAH, Hoda), the crew alias, and an academic citation.
+- Left as is: the localStorage key `maak-gem-hack723-v3` is invisible to visitors. Renaming it would wipe every saved session.

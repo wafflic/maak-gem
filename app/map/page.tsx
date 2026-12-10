@@ -225,7 +225,7 @@ function MapContent() {
             viewBox="0 0 760 520"
             className="w-full h-auto"
             role="img"
-            aria-label="GEM schematic zone navigation graph"
+            aria-label={t("GEM schematic zone navigation graph", "مخطط مناطق المتحف ومسارات التنقل")}
           >
             {allNavEdges.map((edge, idx) => {
               const a = nodeById.get(edge.from);

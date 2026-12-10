@@ -1176,7 +1176,11 @@ export default function TicketAndPathPage() {
                       <p className="font-semibold text-obsidian leading-tight">
                         {t(row.artifact.name_en, row.artifact.name_ar)}
                       </p>
-                      <p className="text-[11px] text-stone font-mono">{row.artifact.zoneId}</p>
+                      <p className="text-[11px] text-stone">
+                        {nodeMap.get(row.artifact.zoneId)
+                          ? t(nodeMap.get(row.artifact.zoneId)!.label_en, nodeMap.get(row.artifact.zoneId)!.label_ar)
+                          : row.artifact.zoneId}
+                      </p>
                     </td>
                     <td className="py-2.5 px-2 text-end font-mono text-obsidian">
                       {row.relations.culturePct}%

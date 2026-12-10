@@ -1,5 +1,5 @@
 /**
- * Ma'ak GEM — Offline-bundled eye-level museum photography mapping for all 18 GEM zones
+ * SESH (𓏞) — Offline-bundled eye-level museum photography mapping for all 18 GEM zones
  * (every path strictly points to an existing compressed JPEG in public/images/).
  */
 

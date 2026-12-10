@@ -1,5 +1,5 @@
 /**
- * Ma'ak GEM — PhotoHopNavigator Route Schema & Eye-Level Storyboard Builder
+ * SESH (𓏞) — PhotoHopNavigator Route Schema & Eye-Level Storyboard Builder
  *
  * Guides visitors via 3-to-4 eye-level architectural photo hops ("Orient -> Decision Point(s) -> Arrival")
  * requiring ZERO indoor GPS, ZERO Bluetooth beacons, ZERO map rotation, and ZERO compass jargon.
