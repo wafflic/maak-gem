@@ -1,5 +1,31 @@
 # OVERNIGHT LOG — SESH (𓏞) & BARDY, branch `overnight-polish`
 
+## MORNING HANDOFF SUMMARY
+**Status: every gate passes at `894250b`**: `verify.mjs`, `verify-bardy.mjs`, `tsc --noEmit`, `lint` (0 warnings), `build`. `main` is untouched; merge `overnight-polish` when ready.
+
+| # | What shipped | Commit |
+|---|---|---|
+| 1 | "Running out of time" (30/60/90) trim, "Changed my mind" vibes, diff line, return Uber moved | `84b92a2` |
+| 2 | Optional age bracket (kids, 13–24, 25–59, 60+) in matcher, planner and kid-tone bridges | `29e4ba9` |
+| 3 | Time-aware "What's happening now" plus "+ Add to My Walk" on `/`, `/journey` and `/ask` (HoloLens, Eternal Sun, Khufu #2…) | `b6bf916` |
+| 4 | One-tap jury scenarios: the 4 visitors from page 1 of the brief | `6191d94` |
+| 5 | `/map` personal route view: numbered stops, leg minutes, lifts, zone actions, honest HERE note | `31fb32a` |
+| 6 | Offline PWA works on first visit (all route chunks and images precached), cache renamed | `c1ec6b8` |
+| 7 | `/ask` intents with one-tap actions (dining route, trim, must-sees, NMEC Uber, honest restroom answer) | `48a7c7c` |
+| 8 | Judge & Architecture Brief dialog: built / simulated / conceptual, plus business case | `eda5e2d` |
+| 9 | Arabic leaks fixed, bilingual aria labels, language choice saved, 0 px overflow at 375 px | `073f817` |
+| 10 | Bridge copy variety: 50 → 0 repeated openers, with regression tests | `38227fb` |
+| D1 | Royal Gold visitors now get Tutankhamun as a must-see (the brief's 2-hour example) | `894250b` |
+
+**Resume from:** Phase 2, Pass B (visual polish). The top of `/journey` now has many chip rows; consider collapsing the time/vibe chips behind one "Adjust my plan" disclosure. After that: Pass A (edge cases), then Pass C (dead code: `LimestonePolish.tsx`, unused store actions).
+
+**Before the pitch:**
+- Deploy this branch to Netlify. The live URL may still serve an older build.
+- Open the site once online so the service worker precaches everything.
+- In the deck, describe the simulated parts honestly (they are listed in the Judge Brief).
+
+---
+
 Gates before every commit: `node scripts/verify.mjs`, `node scripts/verify-bardy.mjs`, `npx tsc --noEmit`, `npm run lint`, `npm run build`. All exit 0.
 Note: on Windows, `next build` prints one notice about `experimental.turbopackPluginRuntimeStrategy`. It comes from the existing Windows-only workaround in `next.config.ts` (it is not set on Netlify/Linux), so the gates ignore it.
 
