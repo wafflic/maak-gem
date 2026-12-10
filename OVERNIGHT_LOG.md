@@ -84,6 +84,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Verified in headless Chromium at 390 px: the dialog opens and scrolls, Esc closes it, 0 errors.
 
 ## Task 9: EN/AR bilingual, RTL and 375 px sweep
+- Commit: `073f817`
 - Requirement: Accessibility & Inclusivity, and UX.
 - Audit: grepped for "Ma'ak" and for physical direction classes (`ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`/`text-right`). There are none; the code already uses logical `ms-`/`me-`/`start`. Then a headless Chromium pass at 375 px over all 5 routes in EN and AR measured horizontal overflow and listed visible Latin-only text in Arabic mode.
 - Fixes:
@@ -94,3 +95,14 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
   - `lib/i18n.tsx`: **the language choice now persists** in localStorage (`sesh-lang`). Arabic visitors no longer drop back to English on reload or when opening a deep link.
 - Result: 0 px horizontal overflow on all 5 routes in EN and AR. The only Latin text left in Arabic mode is visitor names (SARAH, Hoda), the crew alias, and an academic citation.
 - Left as is: the localStorage key `maak-gem-hack723-v3` is invisible to visitors. Renaming it would wipe every saved session.
+
+## Task 10: Copy variety and narrative quality audit
+- Requirement: UX & Personalization and Innovation (the copy must feel personal, not templated).
+- Measured first: across 8 profiles and all 17 halls there were **50 adjacent bridge pairs opening with the same 3 words**. The no-career/no-hobby fallback opened all 17 halls with "Stand still for 15 seconds…", and photography opened 8 halls with "Watch how directional…".
+- Files: `lib/personalBridges.ts`.
+  - New `ZONE_LOOK`: one verified, hall-specific detail per hall, in EN and AR.
+  - Any bridge text shared with another hall (career, hobby and multi-hall fallbacks) now opens with that hall's detail.
+  - The culture/career wrapper variants that put a fixed phrase first ("Notice the contrast…", "Pause for thirty seconds:", "Look closely—", "Look with an engineer's eye here:") now put it at the end, so every bridge opens with its hall-specific content.
+  - Also caught and fixed a precedence bug in my own edit: `"detail " + zoneId === "Z08" ? …` silently dropped the detail.
+- `scripts/verify-bardy.mjs`: 8 profiles × (all-hall order plus real 90/180/300-min routes) × EN/AR assert that consecutive stops never share a 3-word opener. A second check: any physical-station copy that mentions the BARDY must place it at Gate 2 or the exit.
+- Result: 0 adjacent repeats (was 50), and no opener used more than twice for any profile. The voice narrator reads the same story and bridge text, so it benefits too. Wrapped copy (`buildPersonalizedWrappedCopy`) is already per-profile and was left unchanged.

@@ -344,14 +344,14 @@ function ensureExplicitCultureAndCareer(
         combinedEn = `${bridge.text_en} Seen through ${cEn} heritage and ${careerInfo.fieldEn}, every detail here lands differently.`;
         combinedAr = `${bridge.text_ar} من زاوية ${cAr} وعين ${careerInfo.fieldAr}، ستلتقط هنا تفاصيل يفوّتها معظم الزوار.`;
       } else if (variant === 1) {
-        combinedEn = `Pause for thirty seconds here: ${bridge.text_en} Bringing ${cEn} roots and ${careerInfo.roleEn}'s instincts makes the craftsmanship jump off the floor.`;
-        combinedAr = `توقّف لثلاثين ثانية هنا: ${bridge.text_ar} الجمع بين خلفية ${cAr} ونظرة ${careerInfo.roleAr} يكشف القصة المخفية.`;
+        combinedEn = `${bridge.text_en} Pause for thirty seconds: bringing ${cEn} roots and ${careerInfo.roleEn}'s instincts makes the craftsmanship jump off the floor.`;
+        combinedAr = `${bridge.text_ar} توقّف لثلاثين ثانية: الجمع بين خلفية ${cAr} ونظرة ${careerInfo.roleAr} يكشف القصة المخفية.`;
       } else if (variant === 2) {
         combinedEn = `${bridge.text_en} That is why ${cEn} travelers in ${careerInfo.fieldEn} linger longest in this gallery.`;
         combinedAr = `${bridge.text_ar} لهذا السبب يطيل الزوار ذوو الخلفية الـ${cAr} في مجال ${careerInfo.fieldAr} الوقوف في هذه القاعة.`;
       } else if (variant === 3) {
-        combinedEn = `Look closely—${bridge.text_en} With a ${cEn} frame of reference and a background in ${careerInfo.fieldEn}, the hidden tolerances stand right out.`;
-        combinedAr = `تأمّل عن قرب — ${bridge.text_ar} بمرجعية ${cAr} وخبرة في ${careerInfo.fieldAr}، تبرز الدقة المدهشة فوراً.`;
+        combinedEn = `${bridge.text_en} Look closely: with a ${cEn} frame of reference and a background in ${careerInfo.fieldEn}, the hidden tolerances stand right out.`;
+        combinedAr = `${bridge.text_ar} تأمّل عن قرب: بمرجعية ${cAr} وخبرة في ${careerInfo.fieldAr}، تبرز الدقة المدهشة فوراً.`;
       } else {
         combinedEn = `${bridge.text_en} Few stops reward ${cEn} curiosity and ${careerInfo.roleEn}'s eye quite like this one.`;
         combinedAr = `${bridge.text_ar} قليل من القاعات تكافئ الفضول الـ${cAr} وعين ${careerInfo.roleAr} مثل هذا المكان.`;
@@ -361,16 +361,16 @@ function ensureExplicitCultureAndCareer(
         combinedEn = `${bridge.text_en} It carries a striking echo for visitors with ${cEn} heritage.`;
         combinedAr = `${bridge.text_ar} تحمل هذه القاعة صدى لافتاً للزوار ذوي الجذور الـ${cAr}.`;
       } else {
-        combinedEn = `Notice the contrast from a ${cEn} cultural lens: ${bridge.text_en}`;
-        combinedAr = `لاحظ المفارقة من منظور ثقافي ${cAr}: ${bridge.text_ar}`;
+        combinedEn = `${bridge.text_en} Through a ${cEn} cultural lens, the contrast is even sharper.`;
+        combinedAr = `${bridge.text_ar} ومن منظور ثقافي ${cAr} تبدو المفارقة أوضح.`;
       }
     } else if (needCareer && careerInfo) {
       if (variant % 2 === 0) {
         combinedEn = `${bridge.text_en} Anyone drawn to ${careerInfo.fieldEn} will spot the quiet mastery right away.`;
         combinedAr = `${bridge.text_ar} أي مهتم بمجال ${careerInfo.fieldAr} سيلاحظ البراعة الخفية هنا فوراً.`;
       } else {
-        combinedEn = `Look with ${careerInfo.roleEn}'s eye here: ${bridge.text_en}`;
-        combinedAr = `انظر بعين ${careerInfo.roleAr} هنا: ${bridge.text_ar}`;
+        combinedEn = `${bridge.text_en} Look at it with ${careerInfo.roleEn}'s eye.`;
+        combinedAr = `${bridge.text_ar} انظر إليه بعين ${careerInfo.roleAr}.`;
       }
     }
   }
@@ -396,6 +396,28 @@ function ensureExplicitCultureAndCareer(
  * Deterministic Personal Bridge Resolver: links EVERY ONE of the 18 GEM zones directly
  * to the visitor's Nationality, Career, or Hobby (zero AI, zero generic corridor fallback!).
  */
+// One concrete, hall-specific detail so zone-agnostic hobby tips never repeat the same opener stop after stop
+const ZONE_LOOK: Record<string, { en: string; ar: string }> = {
+  Z01: { en: "Walk beneath the suspended obelisk of Ramesses II and look up at the cartouche carved on its underside.", ar: "امشِ أسفل مسلة رمسيس الثاني المعلقة وانظر إلى الخرطوش المنقوش على قاعدتها." },
+  Z02: { en: "The 83-ton colossus of Ramesses II anchors the Grand Hall.", ar: "يتصدر تمثال رمسيس الثاني (83 طناً) البهو العظيم." },
+  Z03: { en: "Six storeys of royal statues climb toward a window framing the Giza Pyramids.", ar: "ستة طوابق من التماثيل الملكية تصعد نحو نافذة تطل على أهرامات الجيزة." },
+  Z04: { en: "The first chronological galleries set daily life, kingship and belief side by side.", ar: "تعرض القاعات الأولى الحياة اليومية والملكية والمعتقدات جنباً إلى جنب." },
+  Z05: { en: "This next era repeats the same three themes, so you can compare how they changed.", ar: "تكرر هذه الحقبة التالية الموضوعات الثلاثة نفسها لتقارن كيف تغيرت." },
+  Z06: { en: "Deeper into the timeline, spot which new materials and styles appear.", ar: "في عمق الخط الزمني، لاحظ المواد والأساليب الجديدة التي تظهر." },
+  Z07: { en: "The final galleries reach the Greco-Roman age, where Egyptian and Mediterranean styles blend.", ar: "تصل القاعات الأخيرة إلى العصر اليوناني الروماني حيث تمتزج الأساليب المصرية والمتوسطية." },
+  Z08: { en: "Tutankhamun's two long wings show the boy king's tomb treasures together.", ar: "يعرض جناحا توت عنخ آمون كنوز مقبرة الملك الشاب معاً." },
+  Z09: { en: "Khufu's 4,500-year-old cedar boat, over 40 metres long, was held together with rope and joinery.", ar: "مركب خوفو المصنوع من الأرز منذ 4,500 عام وبطول يتجاوز 40 متراً مثبت بالحبال والتعشيق." },
+  Z10: { en: "The Children's Museum is built for ages 6–12, with its own hours.", ar: "متحف الطفل مصمم للأعمار 6–12 وله مواعيد خاصة." },
+  Z11: { en: "The Special & Immersive spaces host the mixed-reality and light experiences.", ar: "تستضيف قاعات العروض الخاصة تجارب الواقع المختلط والضوء." },
+  COMM: { en: "Ten cafés and restaurants make this the place to recharge.", ar: "عشرة مقاهٍ ومطاعم تجعل هذا المكان مثالياً لاستعادة النشاط." },
+  GARDENS: { en: "The palm, sculpture and temple gardens give shade and a long view of the facade.", ar: "تمنح حدائق النخيل والمنحوتات والمعبد ظلاً وإطلالة طويلة على الواجهة." },
+  CAVE_01: { en: "Deir el-Medina was the village of the artisans who carved the royal tombs.", ar: "دير المدينة هي قرية الحرفيين الذين نحتوا المقابر الملكية." },
+  CAVE_02: { en: "The Valley of the Kings cave shows how pharaohs prepared for eternity underground.", ar: "يكشف كهف وادي الملوك كيف استعد الفراعنة للخلود تحت الأرض." },
+  CAVE_03: { en: "The Priestesses of Hathor cave is about music, ritual and the women who served the goddess.", ar: "كهف كاهنات حتحور عن الموسيقى والطقوس والنساء اللواتي خدمن الإلهة." },
+  CAVE_04: { en: "Underwater Alexandria holds objects recovered from the sunken harbour.", ar: "تضم الإسكندرية الغارقة قطعاً انتُشلت من الميناء الغارق." },
+};
+const zoneLook = (zoneId: string) => ZONE_LOOK[zoneId] ?? { en: "", ar: "" };
+
 // 1-tap jury demo scenarios: the visitors named on page 1 of the GEM Hackathon problem statement
 export interface JuryScenario {
   id: string;
@@ -514,7 +536,15 @@ export function getPersonalBridge(
   hobby: HobbyId,
   ageBracket?: string | null
 ): PersonalBridge {
-  const raw = resolveRawPersonalBridge(zoneId, nationality, career, hobby);
+  let raw = resolveRawPersonalBridge(zoneId, nationality, career, hobby);
+  // Copy shared with any other hall (career/hobby/multi-hall fallbacks) gets this hall's concrete detail first
+  const isZoneAgnostic = Object.keys(ZONE_LOOK)
+    .filter((z) => z !== zoneId)
+    .some((z) => resolveRawPersonalBridge(z, nationality, career, hobby).text_en === raw.text_en);
+  if (isZoneAgnostic) {
+    const look = zoneLook(zoneId);
+    raw = { ...raw, text_en: `${look.en} ${raw.text_en}`.trim(), text_ar: `${look.ar} ${raw.text_ar}`.trim() };
+  }
   const bridge = ensureExplicitCultureAndCareer(zoneId, raw, nationality, career);
   const kid = ageBracket === "kid_6_12" ? KID_SPOT_LINES[zoneId] : undefined;
   return kid
@@ -768,9 +798,9 @@ function resolveRawPersonalBridge(
     return {
       badge_en: "For Food & Coffee Lovers",
       badge_ar: "لعشاق الطعام والقهوة",
-      text_en:
+      text_en: `${zoneLook(zoneId).en} ` +
         "Ancient temple workers were paid in warm emmer bread, honey, dates, and barley brew—connect that 4,000-year hospitality tradition directly to Zooba and 30 North downstairs.",
-      text_ar:
+      text_ar: `${zoneLook(zoneId).ar} ` +
         "كان العمال القدماء يتقاضون أجرهم بالخبز الدافئ والعسل والتمور—تذوق الامتداد المصري العصري في زوبة و30 North بالبهو.",
       rarityPct: 13,
     };
@@ -779,14 +809,12 @@ function resolveRawPersonalBridge(
     return {
       badge_en: "For Photographers (No Flash · FAQ-006)",
       badge_ar: "لعشاق التصوير (بدون فلاش)",
-      text_en:
-        zoneId === "Z08"
+      text_en: `${zoneLook(zoneId).en} ` + (zoneId === "Z08"
           ? "Camera down here (FAQ-006 restricts photos in Tutankhamun's tomb wing)—study how Atelier Brückner uses grazing warm light on gold leaf to inspire your next low-light shoot."
-          : "Watch how directional sunlight and gallery spotlights model the carved stone textures here—shoot slightly off-axis with zero flash to capture deep three-dimensional relief.",
-      text_ar:
-        zoneId === "Z08"
+          : "Watch how directional sunlight and gallery spotlights model the carved stone textures here—shoot slightly off-axis with zero flash to capture deep three-dimensional relief."),
+      text_ar: `${zoneLook(zoneId).ar} ` + (zoneId === "Z08"
           ? "التصوير ممنوع هنا لحماية الآثار (FAQ-006)—استمتع بدراسة توزيع الإضاءة الدرامية على الذهب بعين المصور."
-          : "راقب كيف تبرز الإضاءة الموجهة تفاصيل النحت البارز—التقط الصورة بزاوية جانبية بدون فلاش لإبراز العمق.",
+          : "راقب كيف تبرز الإضاءة الموجهة تفاصيل النحت البارز—التقط الصورة بزاوية جانبية بدون فلاش لإبراز العمق."),
       rarityPct: 14,
     };
   }
@@ -794,9 +822,9 @@ function resolveRawPersonalBridge(
     return {
       badge_en: "For Music & Sound Lovers",
       badge_ar: "لعشاق الموسيقى والصوت",
-      text_en:
+      text_en: `${zoneLook(zoneId).en} ` +
         "Hathor's priestesses played bronze sistrum rattles, frame drums, and arched harps as sacred acoustic therapy—pause for 5 seconds here and listen to how the room's stone shapes sound.",
-      text_ar:
+      text_ar: `${zoneLook(zoneId).ar} ` +
         "عزفت كاهنات حتحور على السيستروم والطبول والهارب كطقس صوتي علاجي—توقف لثوانٍ واستمع لإيقاع الصوت داخل الحجر.",
       rarityPct: 7,
     };
@@ -805,9 +833,9 @@ function resolveRawPersonalBridge(
     return {
       badge_en: "For Sailors & Maritime Explorers",
       badge_ar: "لعشاق الإبحار والاستكشاف البحري",
-      text_en:
+      text_en: `${zoneLook(zoneId).en} ` +
         "From 43-meter cedar Nile vessels to Alexandria's sunken Mediterranean ports, Egypt's highways were always water—notice the maritime trade routes woven into this gallery's materials.",
-      text_ar:
+      text_ar: `${zoneLook(zoneId).ar} ` +
         "من مراكب الأرز بطول 43 متراً إلى موانئ الإسكندرية الغارقة، كانت المياه دائماً شريان الحضارة المصرية.",
       rarityPct: 8,
     };
@@ -816,9 +844,9 @@ function resolveRawPersonalBridge(
     return {
       badge_en: "For Makers & Craft Lovers",
       badge_ar: "لعشاق الحرف اليدوية",
-      text_en:
+      text_en: `${zoneLook(zoneId).en} ` +
         "Look past the glass for tool marks: copper chisels, sandstone polishers, and mortise-and-tenon joints prove how much hand-skill went into every millimeter of this gallery.",
-      text_ar:
+      text_ar: `${zoneLook(zoneId).ar} ` +
         "دقّق النظر خلف الزجاج لترى آثار الأزاميل النحاسية وصقل الحجر—شاهد حي على عبقرية الحرفة اليدوية القديمة.",
       rarityPct: 9,
     };
@@ -830,9 +858,9 @@ function resolveRawPersonalBridge(
     badge_en: `Personal Lens · ${natLabel?.en ?? "Global Explorer"}`,
     badge_ar: `عدسة شخصية · ${natLabel?.ar ?? "مستكشف عالمي"}`,
     text_en:
-      "Stand still for 15 seconds in this hall: notice how Heneghan Peng aligned the limestone sightlines and filtered daylight so every visitor feels personally connected to 4,500 years of human craft.",
+      `${zoneLook(zoneId).en} Give it 15 quiet seconds before you move on.`,
     text_ar:
-      "توقف لـ 15 ثانية في هذه القاعة: لاحظ كيف يربط الضوء الطبيعي والحجر الجيري بينك وبين 4,500 عام من الإبداع الإنساني.",
+      `${zoneLook(zoneId).ar} امنحه 15 ثانية هادئة قبل أن تكمل.`,
     rarityPct: 12,
   };
 }

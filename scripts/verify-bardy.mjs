@@ -722,4 +722,36 @@ assert.ok(
   "Wrapped must include the GEM contributor subtitle"
 );
 
+// Task 10: copy variety — consecutive stops never open with the same 3 words (EN & AR), across 8 profiles
+const prefix3 = (txt) => txt.trim().split(/\s+/).slice(0, 3).join(" ");
+const varietyProfiles = [
+  ["european", "engineer", "photography"], ["japanese", "engineer", "music"], ["egyptian", "doctor", "food"],
+  ["american", "business", "sports"], ["chinese", "artist", "crafts"], ["arab_gulf", "educator", "sailing"],
+  ["global", "none", "none"], ["european", "student", "photography"],
+];
+const allBridgeZones = ["Z01","Z02","Z03","Z04","Z05","Z06","Z07","Z08","Z09","Z10","Z11","COMM","GARDENS","CAVE_01","CAVE_02","CAVE_03","CAVE_04"];
+for (const [nat, car, hob] of varietyProfiles) {
+  const routes = [allBridgeZones];
+  for (const budget of [90, 180, 300]) {
+    routes.push(solveBardyJourney({ ...ageBase, timeBudgetMin: budget }, {}, null, [], rankArtifactsForVisitor({
+      nationality: nat, career: car, hobby: hob, groupChip: "solo", stepFree: false, lowSensory: false, visitedZoneIds: [], sentimentByZone: {},
+    }).zoneAffinities).stops.map((s) => s.zoneId));
+  }
+  for (const route of routes) {
+    for (const key of ["text_en", "text_ar"]) {
+      for (let i = 1; i < route.length; i++) {
+        const a = prefix3(getPersonalBridge(route[i - 1], nat, car, hob)[key]);
+        const b = prefix3(getPersonalBridge(route[i], nat, car, hob)[key]);
+        assert.notEqual(a, b, `${nat}/${car}/${hob} ${key}: ${route[i - 1]} -> ${route[i]} both open with "${a}"`);
+      }
+    }
+  }
+}
+
+// Exit-only BARDY rule: any station copy that mentions the BARDY must place it at Gate 2 / exit
+for (const st of PHYSICAL_STATIONS) {
+  const en = JSON.stringify(st), mentions = /BARDY|بردي/.test(en);
+  if (mentions) assert.ok(/Gate 2|exit|بوابة 2|الخروج/i.test(en), `Station ${st.code} implies holding a BARDY mid-visit`);
+}
+
 console.log("BARDY TASK 5 CHECKS PASSED: S1-S7 Material-Impact Stations (S4 FAQ-006 OK), 10 Real Photo-Permitted GEM Monarchs (5 Iconic + 5 Niche), & Personalized Wrapped Copy OK.");
