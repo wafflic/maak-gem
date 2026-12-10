@@ -618,6 +618,13 @@ assert.ok(happeningAt(new Date(2026, 11, 9, 20, 0)).some((h) => h.event.id === "
 const addedPlan = solveBardyJourney({ ...ageBase, addedZoneIds: ["Z11"] });
 assert.ok(addedPlan.stops.some((s) => s.zoneId === "Z11"), "+ Add to My Walk must splice the event zone into the route");
 
+// The brief's own example: 2 hours + interest in Tutankhamun must actually include Tutankhamun
+const royal120 = solveBardyJourney({ ...ageBase, timeBudgetMin: 120, selectedTileIds: ["royal_gold"] });
+assert.ok(royal120.stops.some((s) => s.zoneId === "Z08"), `Royal Gold 120m must include Z08: ${royal120.stops.map((s) => s.zoneId)}`);
+assert.ok(royal120.totalWalkMin + royal120.totalDwellMin <= 120, "Royal Gold 120m must stay in budget");
+const royalLowSensory = solveBardyJourney({ ...ageBase, timeBudgetMin: 120, selectedTileIds: ["royal_gold"], accessibilityFlags: { ...ageBase.accessibilityFlags, lowSensory: true } });
+assert.ok(!royalLowSensory.stops.some((s) => s.zoneId === "Z08"), "Low-sensory visitors still avoid packed Tutankhamun");
+
 // 4 jury scenarios from the problem statement produce 4 genuinely different, on-brief routes
 const { JURY_SCENARIOS } = require(path.join(outDir, "lib", "personalBridges.js"));
 const juryRoutes = {};

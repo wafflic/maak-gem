@@ -97,6 +97,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Left as is: the localStorage key `maak-gem-hack723-v3` is invisible to visitors. Renaming it would wipe every saved session.
 
 ## Task 10: Copy variety and narrative quality audit
+- Commit: `38227fb`
 - Requirement: UX & Personalization and Innovation (the copy must feel personal, not templated).
 - Measured first: across 8 profiles and all 17 halls there were **50 adjacent bridge pairs opening with the same 3 words**. The no-career/no-hobby fallback opened all 17 halls with "Stand still for 15 seconds…", and photography opened 8 halls with "Watch how directional…".
 - Files: `lib/personalBridges.ts`.
@@ -106,3 +107,8 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
   - Also caught and fixed a precedence bug in my own edit: `"detail " + zoneId === "Z08" ? …` silently dropped the detail.
 - `scripts/verify-bardy.mjs`: 8 profiles × (all-hall order plus real 90/180/300-min routes) × EN/AR assert that consecutive stops never share a 3-word opener. A second check: any physical-station copy that mentions the BARDY must place it at Gate 2 or the exit.
 - Result: 0 adjacent repeats (was 50), and no opener used more than twice for any profile. The voice narrator reads the same story and bridge text, so it benefits too. Wrapped copy (`buildPersonalizedWrappedCopy`) is already per-profile and was left unchanged.
+
+## Phase 2, Pass D #1: The brief's own example visitor now gets Tutankhamun
+- Requirement: the page 1 example, "a visitor with two hours and an interest in Tutankhamun", plus UX & Personalization.
+- Problem (found in Task 4): a visitor picking "Royal Gold & Icons" with 120 min got the Grand Hall, a cave and the staircase, but never Tutankhamun (Z08). Its crowd penalty and long dwell lost to closer stops.
+- Files: `lib/bardyMath.ts` (the `royal_gold` tile makes Z08 a must-see through the `addedZoneIds` pull; low-sensory and "too crowded" still skip it), `scripts/verify-bardy.mjs` (Royal Gold at 120 min includes Z08 and stays in budget; low-sensory still avoids Z08).

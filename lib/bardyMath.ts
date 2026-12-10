@@ -402,6 +402,8 @@ export function solveBardyJourney(
     primary.fatigueThresholdMin * (input.ageBracket === "senior_60_plus" ? 0.6 : 1);
   const vibeZones = new Set(input.vibeFocus ? VIBE_FOCUS_ZONES[input.vibeFocus] : []);
   const addedZones = new Set(input.addedZoneIds ?? []);
+  // Picking "Royal Gold & Icons" makes Tutankhamun a must-see (still skipped for low-sensory / too-crowded)
+  if (input.selectedTileIds.includes("royal_gold")) addedZones.add("Z08");
 
   const seenSet = new Set<string>(input.visitedZoneIds);
   const candidatePool = ALL_EXPERIENCE_ZONES.filter((z) => {
