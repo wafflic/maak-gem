@@ -14,6 +14,7 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
 - Files: `lib/bardyMath.ts` (`AgeBracket` on `VisitorInput`. Kids: Children's Museum allowed even when solo and strongly pulled, Khufu boat and Grand Hall boosted, dwell ×0.8. Seniors: rest after 60% of the fatigue threshold, extra fatigue weight. 13–24: immersive and photo icons boosted), `lib/artifactMatchingEngine.ts` (age in the 24D demographic vector; seniors get the lower crowd cap), `lib/scrollStore.tsx`, `app/page.tsx` (optional age pills, tap again to clear), `lib/personalBridges.ts` (17 kid look-up challenges in EN/AR, each phrased differently), `app/journey/page.tsx`, `scripts/verify-bardy.mjs`.
 
 ## Task 3: Live "What is happening today?" with HoloLens and immersive sessions
+- Commit: `b6bf916`
 - Requirement: Visitor Question 5, "What is happening today?", plus the HoloLens mention on page 1 and GEM Content Alignment.
 - Files:
   - `lib/scenicProfiles.ts`: `TODAY_AT_GEM` is now a time-aware `GemEvent` schedule, with `happeningAt()` and `formatClock()`.
@@ -24,3 +25,8 @@ Note: on Windows, `next build` prints one notice about `experimental.turbopackPl
   - `app/ask/page.tsx`: answers "What is happening today?" and "Where is HoloLens?" from the same source.
   - `scripts/verify-bardy.mjs`: new assertions.
 - Honesty: these facts come from the research (`AI_CONTEXT` 02/05/06): gallery and evening hours, Children's Museum hours, 8 guests per 15-min mixed-reality session, Eternal Sun's 35 min and its Nov 2026–Apr 2027 run, the Khufu Boat #2 live reassembly, and 10 dining venues. Session clock times are labelled "sample until GEM's live feed is connected." I left out Conservation Centre glass-wall demos: no source shows they are public.
+
+## Task 4: One-tap jury demo personas (the 4 visitors from page 1 of the brief)
+- Requirement: the page 1 scenarios and Presentation & Prototype Demonstration.
+- Files: `lib/personalBridges.ts` (`JURY_SCENARIOS`: 2-Hour Tutankhamun Focus, Full-Day Family, First-Time History Lover, Architecture/Tech/Food/HoloLens), `lib/scrollStore.tsx` (`applyJuryScenario` resets to a fresh walk), `app/page.tsx` (collapsible strip at the top of `/` that shows a one-line reason plus the live route and minutes), `scripts/verify-bardy.mjs` (each scenario stays in budget and contains its signature hall; all 4 routes differ).
+- Found during testing: a visitor who picks only "Royal Gold" with 120 min does not get Tutankhamun (Z08) on their own. Its crowd penalty and long dwell lose to closer stops. The scenario now marks Z08 as an explicit must-see. Revisit this in Phase 2 Pass D.

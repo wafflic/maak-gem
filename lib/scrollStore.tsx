@@ -28,6 +28,7 @@ import {
 import {
   deriveTileIdsFromMirror,
   GOOGLE_SYNC_PROFILES,
+  JURY_SCENARIOS,
   type CareerId,
   type HobbyId,
   type NationalityId,
@@ -220,6 +221,7 @@ interface BardyContextValue {
   }) => void;
   toggleAccessibility: (key: keyof VisitorInput["accessibilityFlags"]) => void;
   applyGoogleSyncProfile: (profileId: string) => void;
+  applyJuryScenario: (scenarioId: string) => void;
   clearGoogleSyncNote: () => void;
   markPolished: (zoneId: string) => void;
   toggleStationStamp: (stationCode: string) => void;
@@ -718,6 +720,39 @@ export function BardyProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Jury demo: replace the whole profile with one of the 4 problem-statement visitors (fresh walk)
+  const applyJuryScenario = useCallback((scenarioId: string) => {
+    const sc = JURY_SCENARIOS.find((s) => s.id === scenarioId);
+    if (!sc) return;
+    setState((prev) => ({
+      ...prev,
+      visitorName: sc.name,
+      crewMembers: prev.crewMembers.map((m, idx) => (idx === 0 ? { ...m, name: sc.name } : m)),
+      nationality: sc.nationality,
+      career: sc.career,
+      hobby: sc.hobby,
+      input: {
+        ...prev.input,
+        groupChip: sc.groupChip,
+        isAdult18Plus: true,
+        timeBudgetMin: sc.timeBudgetMin,
+        selectedTileIds: [...sc.selectedTileIds],
+        ageBracket: sc.ageBracket,
+        vibeFocus: sc.vibeFocus,
+        addedZoneIds: [...sc.addedZoneIds],
+        minutesLeft: null,
+        isVisit2: false,
+        visitedZoneIds: [],
+        googleKeywords: [],
+        accessibilityFlags: { stepFree: false, tactileAudio: false, visualCaptions: false, lowSensory: false, zeroPhone: false },
+      },
+      completedZoneIds: [],
+      sentimentByZone: {},
+      activePivot: null,
+      urgentNeedInjection: null,
+    }));
+  }, []);
+
   const clearGoogleSyncNote = useCallback(() => {
     setState((prev) => ({ ...prev, googleSyncDiscardedNote: null }));
   }, []);
@@ -1020,6 +1055,7 @@ export function BardyProvider({ children }: { children: ReactNode }) {
         setPersonalMirror,
         toggleAccessibility,
         applyGoogleSyncProfile,
+        applyJuryScenario,
         clearGoogleSyncNote,
         markPolished,
         toggleStationStamp,

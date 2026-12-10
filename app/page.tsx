@@ -12,6 +12,7 @@ import {
 import {
   CAREER_OPTIONS,
   HOBBY_OPTIONS,
+  JURY_SCENARIOS,
   NATIONALITY_OPTIONS,
 } from "../lib/personalBridges";
 import { getZonePhoto } from "../lib/zonePhotos";
@@ -146,7 +147,10 @@ export default function TicketAndPathPage() {
     setVisitorName,
     setPersonalMirror,
     updateInput,
+    applyJuryScenario,
   } = useBardySession();
+  const [juryScenarioId, setJuryScenarioId] = useState<string | null>(null);
+  const juryScenario = JURY_SCENARIOS.find((s) => s.id === juryScenarioId);
 
   const [ticketTierId, setTicketTierId] = useState<TicketTierId>("foreign_adult");
   const [visitDate, setVisitDate] = useState<"Today" | "Tomorrow">("Today");
@@ -366,6 +370,51 @@ export default function TicketAndPathPage() {
 
   return (
     <div className="space-y-10">
+      {/* 0. Jury demo: the 4 visitors from page 1 of the problem statement, 1 tap each */}
+      <details className="rounded-2xl bg-white border border-black/10 px-4 py-3 shadow-xs group">
+        <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold text-obsidian">
+          {t("Jury demo scenarios (1 tap)", "سيناريوهات عرض لجنة التحكيم (نقرة واحدة)")}
+        </summary>
+        <div className="pt-2 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {JURY_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  applyJuryScenario(sc.id);
+                  setJuryScenarioId(sc.id);
+                  setDraftState(null);
+                }}
+                aria-pressed={juryScenarioId === sc.id}
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-start text-xs font-semibold border cursor-pointer ${
+                  juryScenarioId === sc.id
+                    ? "bg-obsidian text-white border-obsidian"
+                    : "bg-alabaster text-obsidian border-black/12 hover:border-obsidian"
+                }`}
+              >
+                {t(sc.label_en, sc.label_ar)}
+              </button>
+            ))}
+          </div>
+          {juryScenario && (
+            <p role="status" className="text-xs text-stone leading-relaxed">
+              <strong className="text-obsidian">{t(juryScenario.why_en, juryScenario.why_ar)}</strong>{" "}
+              {t("Route:", "المسار:")}{" "}
+              {plan.stops
+                .map((s) => {
+                  const n = nodeMap.get(s.zoneId);
+                  return n ? t(n.label_en, n.label_ar) : s.zoneId;
+                })
+                .join(" → ")}{" "}
+              <span className="font-mono tabular-nums">
+                ({t(`${totalMin} min`, `${totalMin} دقيقة`)})
+              </span>
+            </p>
+          )}
+        </div>
+      </details>
+
       {/* 1. Official GEM Ticket Booking & Pass Hero Card */}
       <section className="gallery-sheet rounded-3xl overflow-hidden">
         {/* Top Atmospheric GEM Banner Photo */}

@@ -1,5 +1,7 @@
+import type { AgeBracket, VibeFocusId } from "./bardyMath";
+
 /**
- * Ma'ak GEM — Deterministic Personal Mirror (Nationality, Career, Hobby) & Hyper-Personal Station Bridges.
+ * SESH (𓏞) — Deterministic Personal Mirror (Nationality, Career, Hobby) & Hyper-Personal Station Bridges.
  * Zero AI: pure curated lookup tables connecting GEM's verified R1 artifacts directly to who the visitor is.
  */
 
@@ -394,6 +396,96 @@ function ensureExplicitCultureAndCareer(
  * Deterministic Personal Bridge Resolver: links EVERY ONE of the 18 GEM zones directly
  * to the visitor's Nationality, Career, or Hobby (zero AI, zero generic corridor fallback!).
  */
+// 1-tap jury demo scenarios: the visitors named on page 1 of the GEM Hackathon problem statement
+export interface JuryScenario {
+  id: string;
+  name: string;
+  label_en: string;
+  label_ar: string;
+  why_en: string;
+  why_ar: string;
+  nationality: NationalityId;
+  career: CareerId;
+  hobby: HobbyId;
+  groupChip: string;
+  timeBudgetMin: number;
+  selectedTileIds: string[];
+  ageBracket: AgeBracket | null;
+  vibeFocus: VibeFocusId | null;
+  addedZoneIds: string[];
+}
+
+export const JURY_SCENARIOS: readonly JuryScenario[] = [
+  {
+    id: "tut_2h",
+    name: "MAYA",
+    label_en: "2-Hour Tutankhamun Focus",
+    label_ar: "ساعتان مع توت عنخ آمون",
+    why_en: "120 min, solo, royal gold: the planner goes straight to Tutankhamun's galleries and trims everything else to fit 2 hours.",
+    why_ar: "120 دقيقة، فردي، ذهب ملكي: يتجه المخطط مباشرة إلى قاعات توت عنخ آمون ويختصر الباقي ليناسب ساعتين.",
+    nationality: "american",
+    career: "business",
+    hobby: "photography",
+    groupChip: "solo",
+    timeBudgetMin: 120,
+    selectedTileIds: ["royal_gold"],
+    ageBracket: "adult_25_59",
+    vibeFocus: "gold",
+    addedZoneIds: ["Z08"],
+  },
+  {
+    id: "family_day",
+    name: "OMAR",
+    label_en: "Full-Day Family at GEM",
+    label_ar: "يوم كامل للعائلة",
+    why_en: "360 min, family with kids 6–12: adds the Children's Museum, shorter kid-sized stops, and real food and garden breaks.",
+    why_ar: "360 دقيقة، عائلة مع أطفال 6–12: يضيف متحف الطفل ومحطات أقصر واستراحات طعام وحدائق.",
+    nationality: "egyptian",
+    career: "educator",
+    hobby: "food",
+    groupChip: "family",
+    timeBudgetMin: 360,
+    selectedTileIds: ["family_quest", "calm_gardens"],
+    ageBracket: "kid_6_12",
+    vibeFocus: null,
+    addedZoneIds: ["Z10", "COMM"],
+  },
+  {
+    id: "history_first",
+    name: "CLAIRE",
+    label_en: "First-Time Ancient History Lover",
+    label_ar: "زائرة لأول مرة تعشق التاريخ",
+    why_en: "210 min, first visit, deep history: walks the chronological Main Galleries and quiet caves instead of only the famous icons.",
+    why_ar: "210 دقيقة، زيارة أولى، تاريخ عميق: تمشي في القاعات الرئيسية بالترتيب الزمني والكهوف الهادئة لا الأيقونات فقط.",
+    nationality: "european",
+    career: "educator",
+    hobby: "none",
+    groupChip: "scholar",
+    timeBudgetMin: 210,
+    selectedTileIds: ["deep_history", "hidden_caves"],
+    ageBracket: "adult_25_59",
+    vibeFocus: null,
+    addedZoneIds: ["Z04"],
+  },
+  {
+    id: "arch_tech",
+    name: "KARIM",
+    label_en: "Architecture, Tech, Food & HoloLens",
+    label_ar: "عمارة وتقنية وطعام وهولولنز",
+    why_en: "180 min, engineer and foodie: books the HoloLens mixed-reality session, the Khufu boat engineering, and a proper lunch stop.",
+    why_ar: "180 دقيقة، مهندس محب للطعام: يحجز جلسة هولولنز ويرى هندسة مركب خوفو ويتوقف لغداء حقيقي.",
+    nationality: "global",
+    career: "engineer",
+    hobby: "food",
+    groupChip: "solo",
+    timeBudgetMin: 180,
+    selectedTileIds: ["engineering"],
+    ageBracket: "young_13_24",
+    vibeFocus: null,
+    addedZoneIds: ["Z11", "COMM"],
+  },
+];
+
 // Kid-tone add-on: one playful look-up challenge per hall, each phrased differently (no shared opener)
 const KID_SPOT_LINES: Record<string, { en: string; ar: string }> = {
   Z01: { en: "Kid challenge: stand under the obelisk and look for Ramesses II's name hidden on its base.", ar: "تحدي الصغار: قف تحت المسلة وابحث عن اسم رمسيس الثاني المخفي على قاعدتها." },

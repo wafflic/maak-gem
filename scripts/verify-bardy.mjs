@@ -618,6 +618,33 @@ assert.ok(happeningAt(new Date(2026, 11, 9, 20, 0)).some((h) => h.event.id === "
 const addedPlan = solveBardyJourney({ ...ageBase, addedZoneIds: ["Z11"] });
 assert.ok(addedPlan.stops.some((s) => s.zoneId === "Z11"), "+ Add to My Walk must splice the event zone into the route");
 
+// 4 jury scenarios from the problem statement produce 4 genuinely different, on-brief routes
+const { JURY_SCENARIOS } = require(path.join(outDir, "lib", "personalBridges.js"));
+const juryRoutes = {};
+for (const sc of JURY_SCENARIOS) {
+  const scInput = {
+    ...ageBase,
+    groupChip: sc.groupChip,
+    timeBudgetMin: sc.timeBudgetMin,
+    selectedTileIds: sc.selectedTileIds,
+    ageBracket: sc.ageBracket,
+    vibeFocus: sc.vibeFocus,
+    addedZoneIds: sc.addedZoneIds,
+  };
+  const match = rankArtifactsForVisitor({
+    nationality: sc.nationality, career: sc.career, hobby: sc.hobby, groupChip: sc.groupChip,
+    stepFree: false, lowSensory: false, visitedZoneIds: [], sentimentByZone: {}, ageBracket: sc.ageBracket,
+  });
+  const p = solveBardyJourney(scInput, {}, null, [], match.zoneAffinities);
+  juryRoutes[sc.id] = p.stops.map((s) => s.zoneId);
+  assert.ok(p.totalWalkMin + p.totalDwellMin <= sc.timeBudgetMin, `${sc.id} overran its ${sc.timeBudgetMin}m budget`);
+}
+assert.ok(juryRoutes.tut_2h.includes("Z08"), `2-hour Tutankhamun focus must include Z08: ${juryRoutes.tut_2h}`);
+assert.ok(juryRoutes.family_day.includes("Z10"), `Family day must include the Children's Museum: ${juryRoutes.family_day}`);
+assert.ok(juryRoutes.arch_tech.includes("Z11"), `Tech/HoloLens visitor must include Z11: ${juryRoutes.arch_tech}`);
+assert.ok(juryRoutes.history_first.some((z) => /^Z0[4-7]$/.test(z)), `History lover must walk the Main Galleries: ${juryRoutes.history_first}`);
+assert.equal(new Set(Object.values(juryRoutes).map((r) => r.join(","))).size, 4, "All 4 jury scenarios must get different routes");
+
 console.log("BARDY TASK 4 CHECKS PASSED: 24D IDF Matching (Kenji #1=Khufu), Matrix-Driven Paths, Explicit Culture/Career Bridges, 18/18 Unique Zone Images & 0 Duplicate Route Photos (306 pairs), Interested Nearby Pivot & Live Like/Dislike Rerouting, Rocchio, Fastest-Next-Stop (Z08->COMM 4m) & 18/18 Unique Challenges OK.");
 
 // 14. Stage 5 Checks: 7 Material-Impact Stations (S1–S7), 10 Real Photo-Permitted GEM Monarchs (incl. Niche Kings) & Personalized Wrapped Copy
