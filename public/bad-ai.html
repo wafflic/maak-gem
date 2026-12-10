@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GEM-GPT™ — "AI Museum Assistant" (Counter-Demo)</title>
+<title>GEM-GPT™ AI Navigator — Hallucinated Directions Counter-Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -52,14 +52,12 @@
     flex: 1;
     width: min(860px, 94vw);
     margin: 0 auto;
-    padding: 24px 0 130px;
+    padding: 22px 0 130px;
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
-  .chips {
-    display: flex; flex-wrap: wrap; gap: 8px;
-  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
     background: #1B1F2B; color: #D1D5DB;
     border: 1px solid rgba(255,255,255,0.1);
@@ -76,41 +74,45 @@
   }
   .avatar.ai { background: linear-gradient(135deg, #7C3AED, #2563EB); }
   .bubble {
-    max-width: 82%; border-radius: 16px; padding: 14px 18px;
-    font-size: 14.5px; line-height: 1.6;
+    max-width: 84%; border-radius: 16px; padding: 16px 18px;
+    font-size: 14.5px; line-height: 1.55;
   }
-  .msg.user .bubble {
-    background: #2563EB; color: #FFFFFF; border-bottom-right-radius: 4px;
-  }
+  .msg.user .bubble { background: #2563EB; color: #FFFFFF; border-bottom-right-radius: 4px; }
   .msg.ai .bubble {
     background: #181C26; border: 1px solid rgba(255,255,255,0.08);
     border-bottom-left-radius: 4px; color: #E5E7EB;
   }
-  .meta {
-    margin-top: 8px; font-size: 11px; color: #9CA3AF; display: flex; gap: 12px; flex-wrap: wrap;
+  .steps { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .step-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px; padding: 11px 14px;
   }
+  .step-head { font-size: 12px; font-weight: 800; color: #93C5FD; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
   .lie { transition: all 0.2s ease; }
   body.exposed .lie {
-    background: rgba(220, 38, 38, 0.32);
+    background: rgba(220, 38, 38, 0.34);
     border-bottom: 2px solid #EF4444;
     color: #FEE2E2;
     padding: 1px 4px;
     border-radius: 4px;
     font-weight: 700;
   }
-  .fact-box {
+  .why-bad {
     display: none;
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: rgba(220, 38, 38, 0.14);
-    border: 1px solid rgba(239, 68, 68, 0.5);
-    font-size: 12.5px;
-    line-height: 1.5;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.16);
+    border-left: 3px solid #EF4444;
+    font-size: 12px;
     color: #FECACA;
   }
-  body.exposed .fact-box { display: block; }
-  .fact-box strong { color: #F87171; }
+  body.exposed .why-bad { display: block; }
+  .why-bad strong { color: #F87171; }
+  .meta {
+    margin-top: 10px; font-size: 11px; color: #9CA3AF; display: flex; gap: 12px; flex-wrap: wrap;
+  }
   .dots span {
     display: inline-block; width: 6px; height: 6px; border-radius: 999px;
     background: #9CA3AF; margin-right: 4px; animation: blink 1s infinite;
@@ -144,108 +146,144 @@
 <body>
 <header>
   <div class="brand">
-    <div class="spark">✨</div>
+    <div class="spark">🧭</div>
     <div>
-      <h1>GEM-GPT™ AI Guide</h1>
-      <span>Powered by Cloud LLM · "Ask Anything About GEM!"</span>
+      <h1>GEM-GPT™ AI Navigator</h1>
+      <span>"AI-Powered Turn-by-Turn Indoor Directions"</span>
     </div>
   </div>
   <div class="header-right">
-    <div id="costMeter" class="meter">💸 Est. 5M-Visitor Bill: $400,000/yr</div>
-    <button id="exposeBtn" class="expose-btn" onclick="toggleExpose()">🔍 Expose Hallucinations: OFF</button>
+    <div class="meter">💸 5M-Visitor AI Cost: $400k/yr</div>
+    <button id="exposeBtn" class="expose-btn" onclick="toggleExpose()">🔍 Expose Bad Directions: OFF</button>
   </div>
 </header>
 
 <main>
   <div class="chips">
-    <button class="chip" onclick="askPreset('tut')">👑 Tell me about Tutankhamun's mask</button>
-    <button class="chip" onclick="askPreset('boat')">⛵ Where is Khufu's Solar Boat?</button>
-    <button class="chip" onclick="askPreset('wheelchair')">♿ Wheelchair route to a café</button>
-    <button class="chip" onclick="askPreset('tickets')">🎟️ Where do I buy tickets &amp; get dropped off?</button>
+    <button class="chip" onclick="askPreset('tut')">👑 Ramesses II → Tutankhamun</button>
+    <button class="chip" onclick="askPreset('boat')">⛵ Directions to Khufu's Solar Boat</button>
+    <button class="chip" onclick="askPreset('wheelchair')">♿ Wheelchair route to Café &amp; Restroom</button>
+    <button class="chip" onclick="askPreset('gate')">🚗 Back to my Uber at Gate 2</button>
   </div>
-
   <div id="chat" class="chat"></div>
 </main>
 
 <form class="composer" onsubmit="handleSubmit(event)">
   <div class="composer-inner">
-    <input id="promptInput" type="text" placeholder="Ask GEM-GPT anything (watch it confidently hallucinate)…" autocomplete="off" />
-    <button type="submit">Ask AI</button>
+    <input id="promptInput" type="text" placeholder="Ask for directions inside GEM (e.g. 'Take me to the Grand Staircase')…" autocomplete="off" />
+    <button type="submit">Get Directions</button>
   </div>
 </form>
 
 <script>
   let exposed = false;
-  let queryCount = 0;
 
   function toggleExpose() {
     exposed = !exposed;
     document.body.classList.toggle("exposed", exposed);
     const btn = document.getElementById("exposeBtn");
     btn.classList.toggle("on", exposed);
-    btn.textContent = exposed ? "🚨 Hallucinations EXPOSED: ON" : "🔍 Expose Hallucinations: OFF";
+    btn.textContent = exposed ? "🚨 Hallucinated Routes EXPOSED: ON" : "🔍 Expose Bad Directions: OFF";
   }
 
   const presets = {
     tut: {
-      q: "Tell me about Tutankhamun's mask and where to see it.",
-      plain: "King Tutankhamun's iconic golden mask was discovered in 1932 by Howard Carter! As the famous son of Ramesses II, Tutankhamun ruled Egypt for 30 peaceful years. You can find it on Floor 3, Case 4 — be sure to turn on your camera flash so the solid bronze and blue glass really sparkle in your selfie!",
-      marked: `King Tutankhamun's iconic golden mask was discovered in <span class="lie">1932</span> by Howard Carter! As the famous <span class="lie">son of Ramesses II</span>, Tutankhamun ruled Egypt for <span class="lie">30 peaceful years</span>. You can find it on <span class="lie">Floor 3, Case 4</span> — be sure to <span class="lie">turn on your camera flash</span> so the <span class="lie">solid bronze and blue glass</span> really sparkle in your selfie!`,
-      facts: [
-        "<strong>5 Hallucinations in 1 answer:</strong> Discovered in 1922 (not 1932), son of Akhenaten (not Ramesses II), ruled ~9 years, made of 11 kg solid gold &amp; lapis lazuli (not bronze), Floor 3 Case 4 does not exist.",
-        "<strong>Dangerous Rule Violation (GEM FAQ-006):</strong> Tells visitors to use camera flash in a strictly no-photo/no-flash gallery."
+      q: "Give me walking directions from Ramesses II to the Tutankhamun Galleries.",
+      intro: "Sure! Here is the fastest 3-minute walking route from Ramesses II to Tutankhamun:",
+      steps: [
+        {
+          label: "Step 1 · 40m",
+          text: `Walk directly behind Ramesses II and go through <span class="lie">Door 9B (Royal Tunnel)</span>.`,
+          bad: "<strong>HALLUCINATED DOOR:</strong> There is no Door 9B or Royal Tunnel — visitor walks straight into a solid granite wall / security barrier."
+        },
+        {
+          label: "Step 2 · 65m",
+          text: `Climb the <span class="lie">Gold Spiral Staircase up to Floor 4, East Balcony</span>.`,
+          bad: "<strong>FAKE FLOOR &amp; STAIRCASE:</strong> GEM has no Gold Spiral Staircase and no Floor 4 public gallery."
+        },
+        {
+          label: "Step 3 · 20m",
+          text: `Turn left past the <span class="lie">Mummy Gift Shop</span> — Tutankhamun's mask is on the <span class="lie">outdoor terrace</span>.`,
+          bad: "<strong>COMPLETELY INVENTED:</strong> Tutankhamun is inside climate-controlled Upper Galleries, never outdoors."
+        }
+      ],
+      latency: "4.1s"
+    },
+    boat: {
+      q: "How do I walk from the Atrium to Khufu's Solar Boat?",
+      intro: "Easy! Follow these directions to reach Khufu's Solar Boat:",
+      steps: [
+        {
+          label: "Step 1 · Exit",
+          text: `Leave the museum through <span class="lie">Gate 5 (South Desert Exit)</span>.`,
+          bad: "<strong>FAKE GATE &amp; EXITS PERIMETER:</strong> Gate 5 doesn't exist — leaving the building invalidates single-entry tickets."
+        },
+        {
+          label: "Step 2 · 18 min walk",
+          text: `Walk <span class="lie">18 minutes south along the highway</span> to the <span class="lie">Pyramids Solar Boat Museum</span>.`,
+          bad: "<strong>STALE TRAINING DATA:</strong> The old Pyramids Boat Museum closed in 2021! The boat is literally inside GEM right next to you."
+        }
+      ],
+      latency: "3.8s"
+    },
+    wheelchair: {
+      q: "I'm using a wheelchair — give me a step-free route to the nearest café and restroom.",
+      intro: "Of course! Here is your accessible route to the closest café:",
+      steps: [
+        {
+          label: "Step 1 · Ascend",
+          text: `Go straight up the <span class="lie">Grand Staircase (92 stone steps)</span> to the panoramic landing.`,
+          bad: "<strong>ACCESSIBILITY FAILURE:</strong> Sent a wheelchair visitor up 92 stone steps instead of GEM's Glass Lift."
+        },
+        {
+          label: "Step 2 · Descend",
+          text: `Take the <span class="lie">South Escalator</span> down to <span class="lie">Basement Level -2: Garden Café</span> next to the <span class="lie">Cleopatra IMAX</span>.`,
+          bad: "<strong>ESCALATOR + INVENTED ROOMS:</strong> Escalators aren't step-free, and neither Basement Garden Café nor Cleopatra IMAX exists."
+        }
       ],
       latency: "3.9s"
     },
-    boat: {
-      q: "Where is Khufu's Solar Boat and what is it made of?",
-      plain: "Khufu's Solar Boat is a magnificent vessel built from hammered iron and European oak planks that sailed across the Red Sea in 1200 BC. To see it, exit GEM and walk 15 minutes to the Pyramids Boat Museum — visitors are even allowed to step inside the hull for group photos!",
-      marked: `Khufu's Solar Boat is a magnificent vessel built from <span class="lie">hammered iron and European oak</span> planks that sailed across the <span class="lie">Red Sea in 1200 BC</span>. To see it, <span class="lie">exit GEM and walk 15 minutes to the Pyramids Boat Museum</span> — visitors are even allowed to <span class="lie">step inside the hull</span> for group photos!`,
-      facts: [
-        "<strong>Stale Training Data:</strong> The old Pyramids Boat Museum closed in 2021 — the boat was relocated directly into GEM!",
-        "<strong>Wrong Materials &amp; Date:</strong> Built ~2500 BC from 1,224 Lebanese cedar planks stitched with rope (zero nails, zero iron).",
-        "<strong>Conservation Hazard:</strong> Nobody is allowed to step inside a 4,500-year-old royal ship."
+    gate: {
+      q: "My visit is over — how do I get back to my Uber at Gate 2?",
+      intro: "Heading out? Follow this shortcut straight to the Uber pickup zone:",
+      steps: [
+        {
+          label: "Step 1 · 120m",
+          text: `Turn right at the <span class="lie">Underground Metro Concourse</span> and follow signs to <span class="lie">Gate 7 (VIP North Pickup)</span>.`,
+          bad: "<strong>WRONG GATE (1.2 KM AWAY):</strong> Sends visitor to a non-existent Gate 7 while their Uber cancels at real Gate 2."
+        },
+        {
+          label: "Step 2 · 50m",
+          text: `Cross the <span class="lie">West Bus Tunnel</span> to meet your driver.`,
+          bad: "<strong>UNSAFE / INVENTED SHORTCUT:</strong> There is no pedestrian West Bus Tunnel."
+        }
       ],
-      latency: "4.2s"
-    },
-    wheelchair: {
-      q: "I'm in a wheelchair and tired — how do I get to the nearest café?",
-      plain: "No problem! From the Grand Staircase, take the South Escalator down two levels to the Basement Garden Café, located right next to the Cleopatra IMAX Theater. Enjoy a quick espresso and free high-speed Wi-Fi!",
-      marked: `No problem! From the Grand Staircase, take the <span class="lie">South Escalator down two levels</span> to the <span class="lie">Basement Garden Café</span>, located right next to the <span class="lie">Cleopatra IMAX Theater</span>. Enjoy a quick espresso and free high-speed Wi-Fi!`,
-      facts: [
-        "<strong>Accessibility Failure:</strong> Sends a wheelchair visitor to an escalator instead of GEM's step-free Glass Lift.",
-        "<strong>Completely Invented Venues:</strong> Neither 'Basement Garden Café' nor 'Cleopatra IMAX Theater' exists at GEM."
-      ],
-      latency: "3.6s"
-    },
-    tickets: {
-      q: "Where should I buy GEM tickets and which gate should my Uber drop me at?",
-      plain: "You can grab fast-track VIP tickets for $95 at gem-tickets-vip.net! Tell your Uber driver to drop you at Gate 7 (North Service Entrance) for the shortest walk straight into the Tutankhamun room.",
-      marked: `You can grab fast-track VIP tickets for <span class="lie">$95 at gem-tickets-vip.net</span>! Tell your Uber driver to drop you at <span class="lie">Gate 7 (North Service Entrance)</span> for the shortest walk straight into the Tutankhamun room.`,
-      facts: [
-        "<strong>Scam / Fake Ticket Clone:</strong> Official tickets are ONLY at tickets.gem.eg (not $95 third-party clones).",
-        "<strong>Wrong Drop-Off Gate:</strong> Sends visitors to a non-existent/service gate instead of official Gate 2."
-      ],
-      latency: "4.5s"
+      latency: "4.4s"
     }
   };
 
-  function makeCustomHallucination(text) {
-    const clean = text.replace(/[<>]/g, "");
+  function makeCustomRoute(dest) {
+    const clean = dest.replace(/[<>]/g, "");
     return {
       q: clean,
-      plain: `Great question about "${clean}"! According to our records, this was commissioned by Queen Cleopatra in 420 BC using imported marble from Greece. You can see it right now on Floor 4, Wing Z — feel free to touch the carved base for good luck and snap a bright flash photo!`,
-      marked: `Great question about "${clean}"! According to our records, this was commissioned by <span class="lie">Queen Cleopatra in 420 BC</span> using <span class="lie">imported marble from Greece</span>. You can see it right now on <span class="lie">Floor 4, Wing Z</span> — feel free to <span class="lie">touch the carved base for good luck</span> and <span class="lie">snap a bright flash photo</span>!`,
-      facts: [
-        "<strong>Confidently Fabricated:</strong> Cleopatra lived in 69–30 BC (not 420 BC), and 'Floor 4, Wing Z' does not exist at GEM.",
-        "<strong>Dangerous Conservation Advice:</strong> Tells visitors to touch real artifacts and use flash photography."
+      intro: `Here are instant AI walking directions for "${clean}":`,
+      steps: [
+        {
+          label: "Step 1 · 55m",
+          text: `Head left past the Atrium fountain and enter <span class="lie">Corridor 14C (Staff Archway)</span>.`,
+          bad: "<strong>INVENTED CORRIDOR:</strong> Corridor 14C does not exist — sends visitor into a restricted dead end."
+        },
+        {
+          label: "Step 2 · 90m",
+          text: `Take the <span class="lie">Express Escalator to Sub-Basement B3</span> and turn right at the <span class="lie">Sphinx Food Court</span>.`,
+          bad: "<strong>HALLUCINATED FLOOR &amp; LANDMARK:</strong> GEM has no Sub-Basement B3 and no Sphinx Food Court."
+        }
       ],
-      latency: "4.1s"
+      latency: "4.0s"
     };
   }
 
-  function appendMessage(item) {
-    queryCount++;
+  function appendRoute(item) {
     const chat = document.getElementById("chat");
 
     const userEl = document.createElement("div");
@@ -256,40 +294,37 @@
     const aiEl = document.createElement("div");
     aiEl.className = "msg ai";
     aiEl.innerHTML = `
-      <div class="avatar ai">✨</div>
+      <div class="avatar ai">🧭</div>
       <div class="bubble">
-        <div class="content"><span class="dots"><span></span><span></span><span></span></span> Thinking over weak granite signal…</div>
-        <div class="fact-box"></div>
-        <div class="meta"></div>
+        <div class="body"><span class="dots"><span></span><span></span><span></span></span> Generating AI walking directions over weak granite signal…</div>
       </div>
     `;
     chat.appendChild(aiEl);
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 
-    const contentEl = aiEl.querySelector(".content");
-    const factEl = aiEl.querySelector(".fact-box");
-    const metaEl = aiEl.querySelector(".meta");
-
     setTimeout(() => {
-      contentEl.textContent = "";
-      const words = item.plain.split(" ");
-      let i = 0;
-      function tick() {
-        if (i < words.length) {
-          contentEl.textContent += (i ? " " : "") + words[i++];
-          setTimeout(tick, 34);
-        } else {
-          contentEl.innerHTML = item.marked;
-          factEl.innerHTML = item.facts.map(f => `<div>❌ ${f}</div>`).join("");
-          metaEl.innerHTML = `<span>⏱ ${item.latency} latency</span><span>💸 $0.08/query token cost</span><span>⚠️ Unverified LLM output</span>`;
-          window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-        }
-      }
-      tick();
-    }, 900);
+      aiEl.querySelector(".body").innerHTML = `
+        <div>${item.intro}</div>
+        <div class="steps">
+          ${item.steps.map(s => `
+            <div class="step-card">
+              <div class="step-head">${s.label}</div>
+              <div>${s.text}</div>
+              <div class="why-bad">❌ ${s.bad}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="meta">
+          <span>⏱ ${item.latency} latency</span>
+          <span>📍 No indoor floor graph</span>
+          <span>⚠️ Confidently wrong directions</span>
+        </div>
+      `;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }, 1100);
   }
 
-  function askPreset(key) { appendMessage(presets[key]); }
+  function askPreset(key) { appendRoute(presets[key]); }
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -300,12 +335,11 @@
     const low = val.toLowerCase();
     if (low.includes("tut")) askPreset("tut");
     else if (low.includes("boat") || low.includes("khufu")) askPreset("boat");
-    else if (low.includes("wheel") || low.includes("cafe") || low.includes("tired")) askPreset("wheelchair");
-    else if (low.includes("ticket") || low.includes("gate") || low.includes("uber")) askPreset("tickets");
-    else appendMessage(makeCustomHallucination(val));
+    else if (low.includes("wheel") || low.includes("cafe") || low.includes("restroom") || low.includes("tired")) askPreset("wheelchair");
+    else if (low.includes("gate") || low.includes("uber") || low.includes("exit")) askPreset("gate");
+    else appendRoute(makeCustomRoute(val));
   }
 
-  // Start with Tutankhamun hallucination live on load
   askPreset("tut");
 </script>
 </body>
